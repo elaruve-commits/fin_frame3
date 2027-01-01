@@ -1,0 +1,2863 @@
+import type { SignatureBrandThemeConfig } from '../../shared/brandThemeConfig';
+import type { DocRenderTemplate } from '../../shared/docRenderTemplates';
+import type {
+  MBDataGraphicOverlay,
+  MBLowerThirdOverlay,
+  MBSceneBeat,
+} from '../../shared/mbRahasyaTypes';
+import type {
+  FinancialValueSentiment,
+  MotionIconKind,
+  ScriptNumberPopEvent,
+  SplitComparisonCardSpec,
+} from '../../shared/scriptMotionGraphics';
+import type { EdgeWordBoundary } from '../../shared/mbVaultQuality';
+import type { MBOutroVariantId } from './mb_visual_service';
+
+export type HyperframesCompositionTier = 'tier1_data' | 'tier2_captions' | 'tier3_brand';
+
+export interface HyperframesTemplateTokens {
+  templateId: string;
+  primaryBg: string;
+  primarySurface: string;
+  primaryBorder: string;
+  accent: string;
+  highlight: string;
+  profit: string;
+  profitBg: string;
+  loss: string;
+  lossBg: string;
+  textPrimary: string;
+  textMuted: string;
+  frameMode: string;
+  captionStyle: string;
+  headerStyle: string;
+}
+
+export function escapeHtml(input: unknown): string {
+  return String(input ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeJsonForScript(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function clampDuration(sec: number, min = 0.5, max = 180): number {
+  if (!Number.isFinite(sec)) return min;
+  return Math.max(min, Math.min(max, Number(sec.toFixed(3))));
+}
+
+function hexMetrics(hex: string): { lum: number; sat: number } {
+  const m = String(hex || '').trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return { lum: 0.7, sat: 0.8 };
+  const full = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const sat = max === 0 ? 0 : (max - min) / max;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { lum, sat };
+}
+
+export function buildTemplateTokens(
+  template?: DocRenderTemplate | null,
+  brandTheme?: SignatureBrandThemeConfig | null
+): HyperframesTemplateTokens {
+  const rawAccent = brandTheme?.primaryAccent || template?.colorGrade?.accentColor || '#F5C542';
+  const rawHighlight = brandTheme?.accentSoft || template?.colorGrade?.highlightColor || '#FDE68A';
+  const am = hexMetrics(rawAccent);
+  const hm = hexMetrics(rawHighlight);
+  // Ensure accent & highlight stay crisp, bright, and vibrantly colored on dark documentary canvases
+  const accent = am.lum >= 0.48 && am.sat >= 0.35
+    ? rawAccent
+    : hm.lum >= 0.48 && hm.sat >= 0.35
+      ? rawHighlight
+      : '#F5C542';
+  const highlight = hm.lum >= 0.50 && hm.sat >= 0.30 ? rawHighlight : '#FDE68A';
+  return {
+    templateId: template?.id || 'executive_noir',
+    primaryBg: brandTheme?.primaryBg || '#0B1612',
+    primarySurface: brandTheme?.primarySurface || '#10211B',
+    primaryBorder: brandTheme?.primaryBorderRgba || 'rgba(245, 197, 66, 0.56)',
+    accent,
+    highlight,
+    profit: brandTheme?.profitColor || '#22C55E',
+    profitBg: brandTheme?.profitBg || '#052E16',
+    loss: brandTheme?.lossColor || '#EF4444',
+    lossBg: brandTheme?.lossBg || '#450A0A',
+    textPrimary: brandTheme?.neutralText || '#FFFDF7',
+    textMuted: brandTheme?.mutedText || '#CBD5E1',
+    frameMode: template?.frameMode || 'full_bleed',
+    captionStyle: template?.captionStyle || 'cinema_shadow',
+    headerStyle: template?.headerStyle || 'editorial_minimal',
+  };
+}
+
+function buildFontFacesCss(): string {
+  return `
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('./fonts/NotoSansDevanagari-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('./fonts/NotoSansDevanagari-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Serif Devanagari';
+  src: url('./fonts/NotoSerifDevanagari-Regular.ttf') format('truetype');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Serif Devanagari';
+  src: url('./fonts/NotoSerifDevanagari-Bold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: block;
+}`;
+}
+
+function wrapCompositionDocument(params: {
+  compositionId: string;
+  width: number;
+  height: number;
+  durationSec: number;
+  transparent: boolean;
+  tokens: HyperframesTemplateTokens;
+  css: string;
+  bodyHtml: string;
+  scriptJs: string;
+}): string {
+  const dur = clampDuration(params.durationSec, 0.4, 300);
+  const bgCss = params.transparent ? 'transparent' : params.tokens.primaryBg;
+  return `<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=${params.width}, height=${params.height}, initial-scale=1.0" />
+<title>${escapeHtml(params.compositionId)}</title>
+<style>
+${buildFontFacesCss()}
+:root {
+  --hf-bg: ${params.tokens.primaryBg};
+  --hf-surface: ${params.tokens.primarySurface};
+  --hf-border: ${params.tokens.primaryBorder};
+  --hf-accent: ${params.tokens.accent};
+  --hf-highlight: ${params.tokens.highlight};
+  --hf-profit: ${params.tokens.profit};
+  --hf-profit-bg: ${params.tokens.profitBg};
+  --hf-loss: ${params.tokens.loss};
+  --hf-loss-bg: ${params.tokens.lossBg};
+  --hf-text: ${params.tokens.textPrimary};
+  --hf-muted: ${params.tokens.textMuted};
+  --hf-sans: 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --hf-serif: 'Noto Serif Devanagari', Georgia, serif;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html, body {
+  width: ${params.width}px;
+  height: ${params.height}px;
+  overflow: hidden;
+  background: ${bgCss} !important;
+  font-family: var(--hf-sans);
+  color: var(--hf-text);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#hf-root {
+  position: relative;
+  width: ${params.width}px;
+  height: ${params.height}px;
+  overflow: hidden;
+  background: ${bgCss};
+}
+${params.css}
+</style>
+<script src="./gsap.min.js"></script>
+</head>
+<body>
+<div id="hf-root" data-root="true" data-composition-id="${escapeHtml(params.compositionId)}" data-start="0" data-duration="${dur}" data-width="${params.width}" data-height="${params.height}">
+${params.bodyHtml}
+</div>
+<script>
+(function() {
+  window.__timelines = window.__timelines || {};
+  var compId = ${safeJsonForScript(params.compositionId)};
+  var duration = ${dur};
+  var tl = gsap.timeline({ paused: true });
+  ${params.scriptJs}
+  if (tl.duration() < duration) {
+    tl.to({}, { duration: 0.001 }, duration - 0.001);
+  }
+  window.__timelines[compId] = tl;
+})();
+</script>
+</body>
+</html>`;
+}
+
+function sentimentColor(s: FinancialValueSentiment, tokens: HyperframesTemplateTokens): string {
+  if (s === 'profit') return tokens.profit;
+  if (s === 'loss') return tokens.loss;
+  return tokens.accent;
+}
+
+function sentimentBg(s: FinancialValueSentiment, tokens: HyperframesTemplateTokens): string {
+  if (s === 'profit') return 'rgba(5, 46, 22, 0.90)';
+  if (s === 'loss') return 'rgba(69, 10, 10, 0.90)';
+  return 'rgba(16, 33, 27, 0.90)';
+}
+
+function formatCompactNumber(val: number): string {
+  const abs = Math.abs(val);
+  if (Number.isInteger(val)) return val.toLocaleString('en-IN');
+  return abs >= 100 ? Math.round(val).toLocaleString('en-IN') : val.toFixed(1);
+}
+
+// ---------------------------------------------------------------------------
+// TIER 1: Animated Data Graphic (bar_compare / line_chart / leverage_math / timeline_callout)
+// ---------------------------------------------------------------------------
+export interface OverlayRectBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function stripChapterTimestampPrefix(rawLabel: string | undefined): string {
+  return String(rawLabel ?? '')
+    .replace(/^\s*\d{1,2}:\d{2}(?::\d{2})?\s*[-–—·•:]?\s*/u, '')
+    .replace(/^(?:act|chapter|part|scene|अध्याय|भाग)\s*\d+\s*[·•:\-–—]\s*/iu, '')
+    .trim();
+}
+
+/**
+ * Matches getMbFramedPhotoWindow in mb_visual_service.ts pixel-for-pixel so
+ * HyperFrames overlays and QA collision checks share the exact same safe rect.
+ */
+export function getFramedOverlayWindow(
+  frameMode: string | undefined,
+  width: number,
+  height: number
+): OverlayRectBox | null {
+  const isLandscape = width > height;
+  if (frameMode === 'split_frame_left' || frameMode === 'split_frame_right') {
+    const w = Math.round(width * (isLandscape ? 0.56 : 0.84)) & ~1;
+    const h = Math.round(height * (isLandscape ? 0.585 : 0.52)) & ~1;
+    const y = Math.round(height * (isLandscape ? 0.180 : 0.18));
+    const x = isLandscape
+      ? frameMode === 'split_frame_left'
+        ? Math.round(width * 0.044)
+        : width - w - Math.round(width * 0.044)
+      : Math.round((width - w) / 2);
+    return { x, y, w, h };
+  }
+  if (frameMode === 'polaroid_archive') {
+    const frameW = Math.round(width * (isLandscape ? 0.58 : 0.86));
+    const frameH = Math.round(height * (isLandscape ? 0.592 : 0.60));
+    const frameX = Math.round((width - frameW) / 2);
+    const frameY = Math.round(height * (isLandscape ? 0.172 : 0.15));
+    const padSide = Math.round(Math.min(width, height) * 0.020);
+    const padBot = Math.round(Math.min(width, height) * 0.044);
+    const w = (frameW - padSide * 2) & ~1;
+    const h = (frameH - padSide - padBot) & ~1;
+    return {
+      x: frameX + padSide,
+      y: frameY + padSide,
+      w,
+      h,
+    };
+  }
+  return null;
+}
+
+export function computeDataGraphicLayoutBox(
+  width: number,
+  height: number,
+  position: 'top_right' | 'top_left' | 'bottom_right',
+  frameMode?: string
+): OverlayRectBox {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const padX = Math.round(win.w * 0.030);
+    const padTop = Math.round(win.h * 0.042);
+    const cardW = Math.round(win.w * 0.68);
+    const cardX =
+      position === 'top_left' ? win.x + padX : win.x + win.w - padX - cardW;
+    const cardY =
+      position === 'bottom_right'
+        ? win.y + Math.round(win.h * 0.24)
+        : win.y + padTop;
+    const cardH = Math.round(win.h * 0.56);
+    return { x: cardX, y: cardY, w: cardW, h: cardH };
+  }
+  const padX = Math.round(width * (isLandscape ? 0.042 : 0.052));
+  const cardW = Math.round(width * (isLandscape ? 0.39 : 0.89));
+  const cardX = isLandscape
+    ? position === 'top_left'
+      ? padX
+      : width - padX - cardW
+    : Math.round((width - cardW) / 2);
+  const cardY = isLandscape
+    ? position === 'bottom_right'
+      ? Math.round(height * 0.38)
+      : Math.round(height * 0.165)
+    : Math.round(height * 0.14);
+  const cardH = Math.round(height * (isLandscape ? 0.36 : 0.30));
+  return { x: cardX, y: cardY, w: cardW, h: cardH };
+}
+
+export function computeNumberPopLayoutBox(
+  width: number,
+  height: number,
+  position: 'top_left' | 'top_right',
+  frameMode?: string
+): OverlayRectBox {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const padX = Math.round(win.w * 0.030);
+    const padTop = Math.round(win.h * 0.042);
+    const cardW = Math.min(Math.round(width * 0.26), Math.round(win.w * 0.44));
+    const cardX = position === 'top_left' ? win.x + padX : win.x + win.w - padX - cardW;
+    const cardY = win.y + padTop;
+    const cardH = Math.round(win.h * 0.30);
+    return { x: cardX, y: cardY, w: cardW, h: cardH };
+  }
+  const cardW = Math.round(width * (isLandscape ? 0.26 : 0.64));
+  const marginX = Math.round(width * 0.042);
+  const cardX = position === 'top_left' ? marginX : width - marginX - cardW;
+  const cardY = Math.round(height * (isLandscape ? 0.16 : 0.15));
+  const cardH = Math.round(height * (isLandscape ? 0.18 : 0.13));
+  return { x: cardX, y: cardY, w: cardW, h: cardH };
+}
+
+export function computeLowerThirdLayoutBox(
+  width: number,
+  height: number,
+  frameMode?: string
+): OverlayRectBox & { bottom: number } {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const padX = Math.round(win.w * 0.030);
+    const padBot = Math.round(win.h * 0.045);
+    const w = Math.min(Math.round(width * 0.50), win.w - padX * 2);
+    const x = win.x + padX;
+    const bottom = height - (win.y + win.h - padBot);
+    const h = Math.round(Math.min(height * 0.16, win.h * 0.28));
+    const y = win.y + win.h - padBot - h;
+    return { x, y, w, h, bottom };
+  }
+  const left = Math.round(width * 0.045);
+  const bottom = Math.round(height * (isLandscape ? 0.21 : 0.25));
+  const w = Math.round(width * (isLandscape ? 0.56 : 0.88));
+  const h = Math.round(height * (isLandscape ? 0.15 : 0.12));
+  const y = Math.max(0, height - bottom - h);
+  return { x: left, y, w, h, bottom };
+}
+
+export function computeBoldTextCardLayoutBox(
+  width: number,
+  height: number,
+  frameMode?: string
+): OverlayRectBox {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const w = Math.round(win.w * 0.88);
+    const h = Math.round(win.h * 0.54);
+    return {
+      x: win.x + Math.round((win.w - w) / 2),
+      y: win.y + Math.round((win.h - h) / 2),
+      w,
+      h,
+    };
+  }
+  const w = Math.round(width * (isLandscape ? 0.66 : 0.88));
+  const h = Math.round(height * (isLandscape ? 0.28 : 0.24));
+  return {
+    x: Math.round((width - w) / 2),
+    y: Math.round((height - h) / 2),
+    w,
+    h,
+  };
+}
+
+export function computeIconCalloutLayoutBox(
+  width: number,
+  height: number,
+  frameMode?: string
+): OverlayRectBox {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const w = Math.min(Math.round(width * 0.44), Math.round(win.w * 0.86));
+    const h = Math.round(win.h * 0.34);
+    return {
+      x: win.x + Math.round((win.w - w) / 2),
+      y: win.y + Math.round(win.h * 0.14),
+      w,
+      h,
+    };
+  }
+  const w = Math.round(width * (isLandscape ? 0.44 : 0.86));
+  const h = Math.round(height * (isLandscape ? 0.20 : 0.16));
+  return {
+    x: Math.round(width * 0.05),
+    y: Math.round(height * (isLandscape ? 0.26 : 0.24)),
+    w,
+    h,
+  };
+}
+
+export function computeSplitComparisonLayoutBox(
+  width: number,
+  height: number,
+  frameMode?: string
+): OverlayRectBox {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const padX = Math.round(win.w * 0.032);
+    const w = win.w - padX * 2;
+    const h = Math.round(win.h * 0.84);
+    return {
+      x: win.x + padX,
+      y: win.y + Math.round(win.h * 0.07),
+      w,
+      h,
+    };
+  }
+  const w = Math.round(width * (isLandscape ? 0.78 : 0.90));
+  const h = Math.round(height * (isLandscape ? 0.50 : 0.48));
+  return {
+    x: Math.round((width - w) / 2),
+    y: Math.round(height * (isLandscape ? 0.24 : 0.26)),
+    w,
+    h,
+  };
+}
+
+export interface CompactCanvasBox {
+  canvasW: number;
+  canvasH: number;
+  overlayX: number;
+  overlayY: number;
+  innerX: number;
+  innerY: number;
+}
+
+export function computeDataGraphicCompactCanvas(
+  width: number,
+  height: number,
+  position: 'top_right' | 'top_left' | 'bottom_right',
+  frameMode?: string
+): CompactCanvasBox {
+  const isLandscape = width >= height;
+  const box = computeDataGraphicLayoutBox(width, height, position, frameMode);
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  const marginL = win ? Math.min(24, Math.max(8, box.x - win.x)) : 48;
+  const marginR = win ? Math.min(24, Math.max(8, win.x + win.w - (box.x + box.w))) : 48;
+  const marginT = win ? Math.min(18, Math.max(6, box.y - win.y)) : 32;
+  const maxH = win
+    ? Math.max(box.h, win.y + win.h - (box.y - marginT))
+    : Math.round(height * (isLandscape ? 0.58 : 0.48));
+  const overlayX = Math.max(0, box.x - marginL);
+  const overlayY = Math.max(0, box.y - marginT);
+  const canvasW = Math.min(width - overlayX, box.w + (box.x - overlayX) + marginR);
+  const canvasH = Math.min(height - overlayY, maxH);
+  return {
+    canvasW,
+    canvasH,
+    overlayX,
+    overlayY,
+    innerX: box.x - overlayX,
+    innerY: box.y - overlayY,
+  };
+}
+
+export function computeNumberPopCompactCanvas(
+  width: number,
+  height: number,
+  position: 'top_left' | 'top_right',
+  frameMode?: string
+): CompactCanvasBox {
+  const isLandscape = width >= height;
+  const box = computeNumberPopLayoutBox(width, height, position, frameMode);
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  const padSide = win ? Math.min(20, Math.max(8, box.x - win.x)) : 36;
+  const padTop = win ? Math.min(16, Math.max(6, box.y - win.y)) : 32;
+  const overlayX = Math.max(0, box.x - padSide);
+  const overlayY = Math.max(0, box.y - padTop);
+  const maxRightW = win ? Math.max(box.w, win.x + win.w - overlayX) : width - overlayX;
+  const canvasW = Math.min(width - overlayX, maxRightW, box.w + (box.x - overlayX) + padSide);
+  const canvasH = Math.min(
+    height - overlayY,
+    win ? Math.min(Math.round(win.h * 0.48), win.y + win.h - overlayY) : Math.round(height * (isLandscape ? 0.25 : 0.18))
+  );
+  return {
+    canvasW,
+    canvasH,
+    overlayX,
+    overlayY,
+    innerX: box.x - overlayX,
+    innerY: box.y - overlayY,
+  };
+}
+
+export function computeLowerThirdCompactCanvas(
+  width: number,
+  height: number,
+  frameMode?: string
+): CompactCanvasBox {
+  const isLandscape = width >= height;
+  const box = computeLowerThirdLayoutBox(width, height, frameMode);
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  const left = box.x;
+  const bottom = box.bottom;
+  const maxCardW = box.w;
+  const canvasH = win
+    ? Math.min(win.h, Math.round(win.h * 0.42))
+    : Math.round(height * (isLandscape ? 0.24 : 0.20));
+  const padL = win ? Math.min(20, Math.max(6, left - win.x)) : Math.min(left, 56);
+  const padR = win ? Math.min(20, Math.max(6, win.x + win.w - (left + maxCardW))) : 40;
+  const padB = win ? Math.min(16, Math.max(6, win.y + win.h - (height - bottom))) : Math.min(bottom, 32);
+  const overlayX = Math.max(0, left - padL);
+  const overlayY = Math.max(0, height - bottom + padB - canvasH);
+  const canvasW = Math.min(width - overlayX, maxCardW + (left - overlayX) + padR);
+  return {
+    canvasW,
+    canvasH,
+    overlayX,
+    overlayY,
+    innerX: left - overlayX,
+    innerY: height - bottom - overlayY,
+  };
+}
+
+export function buildDataGraphicCompositionHtml(params: {
+  dataGraphic: MBDataGraphicOverlay;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  position: 'top_right' | 'top_left' | 'bottom_right';
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+  compactBox?: CompactCanvasBox;
+}): string {
+  const { dataGraphic, width, height, position, holdAtEnd, compactBox } = params;
+  const dur = clampDuration(params.durationSec, 1.1, 15);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const dgBox = computeDataGraphicLayoutBox(width, height, position, tokens.frameMode);
+  const cardW = dgBox.w;
+  const fullCardX = dgBox.x;
+  const fullCardY = dgBox.y;
+  const outCanvasW = compactBox ? compactBox.canvasW : width;
+  const outCanvasH = compactBox ? compactBox.canvasH : height;
+  const cardX = compactBox ? compactBox.innerX : fullCardX;
+  const cardY = compactBox ? compactBox.innerY : fullCardY;
+  const cardPad = Math.round(cardW * (isLandscape && cardW < width * 0.39 ? 0.044 : 0.052));
+  const titleSize = Math.max(17, Math.round(cardW * 0.040));
+  const subSize = Math.max(12, Math.round(cardW * 0.025));
+  const labelSize = Math.max(12, Math.round(cardW * 0.026));
+  const valSize = Math.max(13, Math.round(cardW * 0.028));
+  const points = (dataGraphic.dataPoints || []).slice(0, 6);
+  const maxVal = Math.max(1, ...points.map((p) => Math.abs(Number(p.value) || 0)));
+  const unit = dataGraphic.unit ? ` ${dataGraphic.unit.trim()}` : '';
+  const type = dataGraphic.type || 'bar_compare';
+  const exitStart = Math.max(0.8, dur - 0.30).toFixed(3);
+
+  const badgeLabel =
+    type === 'line_chart'
+      ? 'TREND ANALYSIS'
+      : type === 'leverage_math'
+        ? 'LEVERAGE MATH'
+        : type === 'timeline_callout'
+          ? 'TIMELINE'
+          : 'DATA COMPARISON';
+
+  let chartHtml = '';
+  let chartScript = '';
+
+  if (type === 'line_chart' && points.length >= 2) {
+    const svgW = Math.round(cardW - cardPad * 2);
+    const svgH = Math.round(height * (isLandscape ? 0.185 : 0.14));
+    const padL = 16;
+    const padR = 16;
+    const padT = 28;
+    const padB = 34;
+    const plotW = Math.max(40, svgW - padL - padR);
+    const plotH = Math.max(40, svgH - padT - padB);
+    const coords = points.map((p, idx) => {
+      const v = Number(p.value) || 0;
+      const x = padL + (plotW * idx) / Math.max(1, points.length - 1);
+      const y = padT + plotH - (Math.max(0, v) / maxVal) * plotH;
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), label: p.label, val: v };
+    });
+    const lineD = coords.map((c, idx) => `${idx === 0 ? 'M' : 'L'} ${c.x} ${c.y}`).join(' ');
+    const areaD = `${lineD} L ${coords[coords.length - 1].x} ${padT + plotH} L ${coords[0].x} ${padT + plotH} Z`;
+    const gridLines = [0, 0.33, 0.66, 1]
+      .map((f) => {
+        const y = (padT + plotH * f).toFixed(1);
+        return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="rgba(255,255,255,0.10)" stroke-dasharray="4 4" stroke-width="1"/>`;
+      })
+      .join('');
+    const dots = coords
+      .map(
+        (c, idx) => `
+      <g class="dg-dot" data-idx="${idx}">
+        <circle cx="${c.x}" cy="${c.y}" r="8" fill="${tokens.accent}" opacity="0.22"/>
+        <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="${tokens.accent}" stroke="${tokens.primaryBg}" stroke-width="2"/>
+        <text x="${c.x}" y="${Math.max(14, c.y - 12)}" text-anchor="middle" fill="${tokens.textPrimary}" font-size="${Math.max(12, valSize - 3)}" font-weight="700">${escapeHtml(formatCompactNumber(c.val))}</text>
+        <text x="${c.x}" y="${svgH - 8}" text-anchor="middle" fill="${tokens.textMuted}" font-size="${Math.max(11, labelSize - 4)}" font-weight="600">${escapeHtml(c.label)}</text>
+      </g>`
+      )
+      .join('');
+    chartHtml = `
+      <div class="dg-line-wrap">
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="${svgH}" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="dgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${tokens.accent}" stop-opacity="0.38"/>
+              <stop offset="100%" stop-color="${tokens.accent}" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <path class="dg-area" d="${areaD}" fill="url(#dgAreaGrad)" opacity="0"/>
+          <path class="dg-line" d="${lineD}" fill="none" stroke="${tokens.accent}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${dots}
+        </svg>
+      </div>`;
+    chartScript = `
+      var lineEl = document.querySelector('.dg-line');
+      if (lineEl && lineEl.getTotalLength) {
+        var len = lineEl.getTotalLength();
+        gsap.set(lineEl, { strokeDasharray: len, strokeDashoffset: len });
+        tl.to(lineEl, { strokeDashoffset: 0, duration: 0.95, ease: 'power2.out' }, 0.25);
+      }
+      tl.to('.dg-area', { opacity: 1, duration: 0.55, ease: 'power1.out' }, 0.55);
+      tl.fromTo('.dg-dot', { opacity: 0, scale: 0.5, transformOrigin: 'center center' }, { opacity: 1, scale: 1, duration: 0.32, stagger: 0.12, ease: 'back.out(1.7)' }, 0.42);
+    `;
+  } else if (type === 'timeline_callout') {
+    const items = points
+      .map(
+        (p, idx) => `
+      <div class="dg-tl-row" data-idx="${idx}">
+        <div class="dg-tl-rail">
+          <div class="dg-tl-dot"></div>
+          ${idx < points.length - 1 ? '<div class="dg-tl-line"></div>' : ''}
+        </div>
+        <div class="dg-tl-content">
+          <div class="dg-tl-label">${escapeHtml(p.label)}</div>
+          <div class="dg-tl-val" data-target="${Number(p.value) || 0}" data-unit="${escapeHtml(unit)}">0${escapeHtml(unit)}</div>
+        </div>
+      </div>`
+      )
+      .join('');
+    chartHtml = `<div class="dg-tl">${items}</div>`;
+    chartScript = `
+      tl.fromTo('.dg-tl-row', { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.36, stagger: 0.14, ease: 'power3.out' }, 0.26);
+      tl.fromTo('.dg-tl-dot', { scale: 0 }, { scale: 1, duration: 0.28, stagger: 0.14, ease: 'back.out(2)' }, 0.24);
+      document.querySelectorAll('.dg-tl-val').forEach(function(el, i) {
+        var target = Number(el.getAttribute('data-target')) || 0;
+        var u = el.getAttribute('data-unit') || '';
+        var obj = { v: 0 };
+        tl.to(obj, {
+          v: target,
+          duration: 0.65,
+          ease: 'power2.out',
+          onUpdate: function() {
+            el.textContent = (Number.isInteger(target) ? Math.round(obj.v).toLocaleString('en-IN') : obj.v.toFixed(1)) + u;
+          }
+        }, 0.28 + i * 0.14);
+      });
+    `;
+  } else {
+    const BAR_LOSS_RE = /(लागत|खर्च|ख़र्च|टैक्स|कर्ज़|कर्ज|ब्याज|किराया|नुकसान|घाटा|हानि|गिरावट|loss|cost|expense|tax|debt|fee|rent|emi|burn)/i;
+    const BAR_PROFIT_RE = /(मुनाफा|मुनाफ़ा|लाभ|बचत|फायदा|फ़ायदा|कमाई|बिक्री|राजस्व|आय|revenue|profit|gain|saving|income|margin|growth|return)/i;
+    const rows = points
+      .map((p, idx) => {
+        const val = Number(p.value) || 0;
+        const pct = Math.max(4, Math.min(100, (Math.abs(val) / maxVal) * 100));
+        const lbl = String(p.label || '');
+        const isLast = idx === points.length - 1;
+        const barColor =
+          val < 0 || BAR_LOSS_RE.test(lbl)
+            ? tokens.loss
+            : BAR_PROFIT_RE.test(lbl)
+              ? isLast && points.length >= 2
+                ? tokens.accent
+                : tokens.profit
+              : idx === 0 && type === 'leverage_math'
+                ? '#60A5FA'
+                : isLast
+                  ? tokens.accent
+                  : tokens.profit;
+        return `
+        <div class="dg-bar-row">
+          <div class="dg-bar-head">
+            <span class="dg-bar-label">${escapeHtml(p.label)}</span>
+            <span class="dg-bar-val" data-target="${val}" data-unit="${escapeHtml(unit)}" style="color:${barColor}">0${escapeHtml(unit)}</span>
+          </div>
+          <div class="dg-bar-track">
+            <div class="dg-bar-fill" style="width:${pct.toFixed(2)}%; background: linear-gradient(90deg, ${barColor}CC, ${barColor});"></div>
+          </div>
+        </div>`;
+      })
+      .join('');
+    chartHtml = `<div class="dg-bars">${rows}</div>`;
+    chartScript = `
+      tl.fromTo('.dg-bar-row', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.30, stagger: 0.11, ease: 'power2.out' }, 0.22);
+      tl.fromTo('.dg-bar-fill', { scaleX: 0, transformOrigin: 'left center' }, { scaleX: 1, duration: 0.72, stagger: 0.11, ease: 'power3.out' }, 0.28);
+      document.querySelectorAll('.dg-bar-val').forEach(function(el, i) {
+        var target = Number(el.getAttribute('data-target')) || 0;
+        var u = el.getAttribute('data-unit') || '';
+        var obj = { v: 0 };
+        tl.to(obj, {
+          v: target,
+          duration: 0.72,
+          ease: 'power2.out',
+          onUpdate: function() {
+            el.textContent = (Number.isInteger(target) ? Math.round(obj.v).toLocaleString('en-IN') : obj.v.toFixed(1)) + u;
+          }
+        }, 0.28 + i * 0.11);
+      });
+    `;
+  }
+
+  const css = `
+.dg-card {
+  position: absolute;
+  left: ${cardX}px;
+  top: ${cardY}px;
+  width: ${cardW}px;
+  padding: ${cardPad}px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(11, 22, 18, 0.94), rgba(16, 33, 27, 0.92));
+  border: 1.5px solid var(--hf-border);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: ${Math.round(cardPad * 0.58)}px;
+}
+.dg-top-accent {
+  position: absolute;
+  top: 0; left: 18px; right: 18px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--hf-accent), var(--hf-highlight), transparent);
+}
+.dg-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: ${Math.max(11, Math.round(subSize * 0.85))}px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--hf-accent);
+  text-transform: uppercase;
+}
+.dg-eyebrow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hf-accent);
+}
+.dg-title {
+  font-size: ${titleSize}px;
+  font-weight: 800;
+  line-height: 1.28;
+  color: var(--hf-text);
+}
+.dg-bars {
+  display: flex;
+  flex-direction: column;
+  gap: ${Math.round(cardPad * 0.52)}px;
+}
+.dg-bar-row { display: flex; flex-direction: column; gap: 6px; }
+.dg-bar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.dg-bar-label { font-size: ${labelSize}px; font-weight: 600; color: var(--hf-text); line-height: 1.25; }
+.dg-bar-val { font-size: ${valSize}px; font-weight: 800; white-space: nowrap; }
+.dg-bar-track {
+  width: 100%;
+  height: ${Math.max(10, Math.round(cardW * 0.022))}px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+}
+.dg-bar-fill { height: 100%; border-radius: 999px; }
+.dg-tl { display: flex; flex-direction: column; gap: 4px; }
+.dg-tl-row { display: flex; gap: 12px; align-items: stretch; }
+.dg-tl-rail { display: flex; flex-direction: column; align-items: center; width: 16px; flex-shrink: 0; }
+.dg-tl-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--hf-accent); margin-top: 5px; box-shadow: 0 0 12px var(--hf-accent); }
+.dg-tl-line { flex: 1; width: 2px; background: rgba(245,197,66,0.35); margin: 4px 0; min-height: 14px; }
+.dg-tl-content { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex: 1; padding-bottom: 10px; }
+.dg-tl-label { font-size: ${labelSize}px; color: var(--hf-text); font-weight: 600; }
+.dg-tl-val { font-size: ${valSize}px; color: var(--hf-accent); font-weight: 800; white-space: nowrap; }
+.dg-note {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: ${subSize}px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--hf-muted);
+}
+`;
+
+  const bodyHtml = `
+<div class="dg-card" id="dg-card">
+  <div class="dg-top-accent"></div>
+  <div class="dg-eyebrow"><span class="dg-eyebrow-dot"></span><span>${escapeHtml(badgeLabel)}</span></div>
+  <div class="dg-title">${escapeHtml(dataGraphic.title || '')}</div>
+  ${chartHtml}
+  ${dataGraphic.highlightNote ? `<div class="dg-note">${escapeHtml(dataGraphic.highlightNote)}</div>` : ''}
+</div>`;
+
+  const slideX = position === 'top_left' ? -36 : 36;
+  const exitTween = holdAtEnd
+    ? ''
+    : `tl.to('#dg-card', { opacity: 0, y: -10, scale: 0.98, duration: 0.28, ease: 'power2.in' }, ${exitStart});`;
+  const scriptJs = `
+    tl.fromTo('#dg-card', { opacity: 0, x: ${slideX}, y: 12, scale: 0.96 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.36, ease: 'power3.out' }, 0);
+    tl.fromTo('.dg-top-accent', { scaleX: 0, transformOrigin: 'left center' }, { scaleX: 1, duration: 0.55, ease: 'power2.out' }, 0.08);
+    ${chartScript}
+    ${exitTween}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'data-graphic',
+    width: outCanvasW,
+    height: outCanvasH,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 1: Split Comparison Card (Opposing dual-panel slide + VS pop)
+// ---------------------------------------------------------------------------
+export function buildSplitComparisonCompositionHtml(params: {
+  card: SplitComparisonCardSpec;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { card, width, height, holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 0.95, 14);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const cmpBox = computeSplitComparisonLayoutBox(width, height, tokens.frameMode);
+  const safeW = cmpBox.w;
+  const leftPos = cmpBox.x;
+  const topPos = cmpBox.y;
+  const winBox = isLandscape ? getFramedOverlayWindow(tokens.frameMode, width, height) : null;
+  const leftCol = sentimentColor(card.left.sentiment, tokens);
+  const rightCol = sentimentColor(card.right.sentiment, tokens);
+  const leftBg = sentimentBg(card.left.sentiment, tokens);
+  const rightBg = sentimentBg(card.right.sentiment, tokens);
+  const exitStart = Math.max(0.7, dur - 0.28).toFixed(3);
+  const titleSize = Math.max(22, Math.round(safeW * 0.032));
+  const sideLabelSize = Math.max(16, Math.round(safeW * 0.022));
+  const sideValSize = Math.max(28, Math.round(safeW * 0.048));
+
+  const css = `
+.cmp-wrap {
+  position: absolute;
+  left: ${leftPos}px;
+  top: ${topPos}px;
+  width: ${safeW}px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cmp-head {
+  text-align: center;
+  padding: 12px 24px;
+  border-radius: 14px;
+  background: rgba(11, 22, 18, 0.92);
+  border: 1.5px solid var(--hf-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.cmp-title {
+  font-size: ${titleSize}px;
+  font-weight: 800;
+  color: var(--hf-text);
+  line-height: 1.25;
+}
+.cmp-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: ${isLandscape ? '1fr 1fr' : '1fr'};
+  gap: ${isLandscape ? '22px' : '16px'};
+  align-items: stretch;
+}
+.cmp-panel {
+  border-radius: 20px;
+  padding: ${Math.round(safeW * (isLandscape ? 0.038 : 0.06))}px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+  min-height: ${Math.round(winBox ? winBox.h * 0.42 : height * (isLandscape ? 0.25 : 0.14))}px;
+}
+.cmp-left {
+  background: ${leftBg};
+  border: 2px solid ${leftCol};
+}
+.cmp-right {
+  background: ${rightBg};
+  border: 2px solid ${rightCol};
+}
+.cmp-label {
+  font-size: ${sideLabelSize}px;
+  font-weight: 700;
+  color: var(--hf-muted);
+  line-height: 1.3;
+}
+.cmp-value {
+  font-size: ${sideValSize}px;
+  font-weight: 900;
+  line-height: 1.1;
+  word-break: break-word;
+}
+.cmp-bar {
+  width: 56%;
+  height: 5px;
+  border-radius: 999px;
+  opacity: 0.9;
+}
+.cmp-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: ${Math.max(46, Math.round(safeW * 0.056))}px;
+  height: ${Math.max(46, Math.round(safeW * 0.056))}px;
+  border-radius: 50%;
+  background: var(--hf-bg);
+  border: 2.5px solid var(--hf-accent);
+  color: var(--hf-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: ${Math.max(15, Math.round(safeW * 0.019))}px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+  z-index: 4;
+}
+.cmp-footer {
+  text-align: center;
+  font-size: ${Math.max(14, Math.round(safeW * 0.018))}px;
+  font-weight: 700;
+  color: var(--hf-highlight);
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: rgba(11, 22, 18, 0.86);
+  align-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+`;
+
+  const bodyHtml = `
+<div class="cmp-wrap">
+  <div class="cmp-head"><div class="cmp-title">${escapeHtml(card.title)}</div></div>
+  <div class="cmp-grid">
+    <div class="cmp-panel cmp-left">
+      <div class="cmp-label">${escapeHtml(card.left.label)}</div>
+      <div class="cmp-value" style="color:${leftCol}">${escapeHtml(card.left.value)}</div>
+      <div class="cmp-bar" style="background:${leftCol}"></div>
+    </div>
+    <div class="cmp-panel cmp-right">
+      <div class="cmp-label">${escapeHtml(card.right.label)}</div>
+      <div class="cmp-value" style="color:${rightCol}">${escapeHtml(card.right.value)}</div>
+      <div class="cmp-bar" style="background:${rightCol}"></div>
+    </div>
+    <div class="cmp-vs">VS</div>
+  </div>
+  ${card.footerNote ? `<div class="cmp-footer">${escapeHtml(card.footerNote)}</div>` : ''}
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.cmp-head', { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.30, ease: 'power3.out' }, 0);
+    tl.fromTo('.cmp-left', { opacity: 0, x: -72 }, { opacity: 1, x: 0, duration: 0.42, ease: 'power3.out' }, 0.08);
+    tl.fromTo('.cmp-right', { opacity: 0, x: 72 }, { opacity: 1, x: 0, duration: 0.42, ease: 'power3.out' }, 0.12);
+    tl.fromTo('.cmp-vs', { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.34, ease: 'back.out(2.2)' }, 0.28);
+    tl.fromTo('.cmp-bar', { scaleX: 0 }, { scaleX: 1, duration: 0.45, stagger: 0.08, ease: 'power2.out' }, 0.36);
+    if (document.querySelector('.cmp-footer')) {
+      tl.fromTo('.cmp-footer', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.45);
+    }
+    ${holdAtEnd ? '' : `tl.to('.cmp-wrap', { opacity: 0, scale: 0.97, duration: 0.26, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'split-comparison',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 1: Full-Frame Animated Breakdown Backdrop (ledger_canvas / data_card) — OPAQUE MP4
+// ---------------------------------------------------------------------------
+export function buildBreakdownBackdropCompositionHtml(params: {
+  label: string;
+  subLabel?: string;
+  assetType: 'ledger_canvas' | 'data_card';
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, assetType, label, subLabel, holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 1.0, 20);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const isCompactSplit = isLandscape && width < 900;
+  const isLedger = assetType === 'ledger_canvas';
+  const eyebrow = isLedger ? 'MATH LEDGER' : 'DATA BRIEF';
+  const cardMaxW = isLandscape ? (isCompactSplit ? '80%' : '72%') : '88%';
+  const titleSize = Math.max(
+    isCompactSplit ? 20 : 24,
+    Math.round((isLandscape ? height * (isCompactSplit ? 0.060 : 0.052) : width * 0.056))
+  );
+  const subSize = Math.max(15, Math.round(titleSize * 0.56));
+  const combined = `${label || ''} ${subLabel || ''}`;
+  const rawKpiMatches = [
+    ...combined.matchAll(
+      /(?:[₹$€£]\s*[\d,.\u0966-\u096F]+(?:\.[\d]+)?\+?(?:\s*(?:Lakh|Cr|Crore|Billion|Million|Trillion|K|M|B|लाख|करोड़|हज़ार|अरब|खरब))?|[\d.\u0966-\u096F]+%|\b\d{1,3}(?:,\d{2,3})+\b)/gi
+    ),
+  ]
+    .map((m) => m[0].replace(/\s+/g, ' ').trim())
+    .filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+  const kpiTokens = rawKpiMatches
+    .filter((tok) => !rawKpiMatches.some((other) => other !== tok && other.length > tok.length && other.includes(tok)))
+    .slice(0, 3);
+
+  const css = `
+.bd-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 22% 24%, ${tokens.primarySurface}, ${tokens.primaryBg} 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: ${isCompactSplit ? '4%' : '5%'};
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.bd-grid {
+  position: absolute;
+  inset: -40px;
+  background-image:
+    linear-gradient(to right, rgba(245, 197, 66, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 197, 66, 0.08) 1px, transparent 1px);
+  background-size: ${Math.round(Math.max(48, Math.min(width, height) / 14))}px ${Math.round(Math.max(48, Math.min(width, height) / 14))}px;
+}
+.bd-glow {
+  position: absolute;
+  width: 60%;
+  height: 60%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 197, 66, 0.14), transparent 70%);
+  top: 10%;
+  right: 8%;
+}
+.bd-frame {
+  position: relative;
+  z-index: 2;
+  width: ${cardMaxW};
+  padding: ${Math.round(Math.min(width, height) * (isCompactSplit ? 0.044 : 0.048))}px ${Math.round(Math.min(width, height) * (isCompactSplit ? 0.052 : 0.062))}px;
+  border-radius: 20px;
+  background: rgba(11, 22, 18, 0.86);
+  border: 1.5px solid var(--hf-border);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: ${isCompactSplit ? 12 : 16}px;
+  box-sizing: border-box;
+}
+.bd-tag {
+  font-size: ${Math.max(12, Math.round(height * (isCompactSplit ? 0.028 : 0.019)))}px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: var(--hf-accent);
+  text-transform: uppercase;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background: rgba(245, 197, 66, 0.12);
+  border: 1px solid rgba(245, 197, 66, 0.40);
+}
+.bd-rule {
+  width: ${isCompactSplit ? 88 : 120}px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--hf-accent), var(--hf-highlight));
+}
+.bd-title {
+  font-size: ${titleSize}px;
+  font-weight: 900;
+  line-height: 1.24;
+  color: var(--hf-text);
+  max-width: 92%;
+}
+.bd-sub {
+  font-size: ${subSize}px;
+  font-weight: 600;
+  color: var(--hf-muted);
+  line-height: 1.35;
+  max-width: 92%;
+}
+.bd-kpis {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  width: 92%;
+  margin-top: 4px;
+  flex-wrap: nowrap;
+}
+.bd-kpi-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: ${isCompactSplit ? '10px 10px' : '12px 16px'};
+  border-radius: 12px;
+  background: rgba(245, 197, 66, 0.10);
+  border: 1.2px solid rgba(245, 197, 66, 0.42);
+  color: var(--hf-highlight);
+  font-size: ${Math.max(18, Math.round(titleSize * (isCompactSplit ? 0.72 : 0.78)))}px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+`;
+
+  const hasText = Boolean((label || '').trim() || (subLabel || '').trim());
+  const kpiHtml = kpiTokens.length > 0
+    ? `<div class="bd-kpis">${kpiTokens.map((t) => `<div class="bd-kpi-pill">${escapeHtml(t)}</div>`).join('')}</div>`
+    : '';
+  const bodyHtml = `
+<div class="bd-canvas" data-bd-type="${escapeHtml(assetType)}" data-bd-compact="${isCompactSplit ? '1' : '0'}">
+  <div class="bd-grid"></div>
+  <div class="bd-glow"></div>
+  ${
+    hasText
+      ? `<div class="bd-frame">
+          <div class="bd-tag">${escapeHtml(eyebrow)}</div>
+          <div class="bd-rule"></div>
+          ${label ? `<div class="bd-title">${escapeHtml(label)}</div>` : ''}
+          ${subLabel ? `<div class="bd-sub">${escapeHtml(subLabel)}</div>` : ''}
+          ${kpiHtml}
+        </div>`
+      : ''
+  }
+</div>`;
+
+  const animInDur = Math.min(dur, 1.35);
+  const scriptJs = `
+    tl.fromTo('.bd-grid', { x: 0, y: 0 }, { x: 32, y: 24, duration: ${dur}, ease: 'none' }, 0);
+    tl.fromTo('.bd-glow', { scale: 0.92, opacity: 0.65 }, { scale: 1.12, opacity: 1, duration: ${dur}, ease: 'sine.inOut' }, 0);
+    if (document.querySelector('.bd-frame')) {
+      tl.fromTo('.bd-frame', { opacity: 0, y: 22, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: ${Math.min(0.45, animInDur * 0.45).toFixed(3)}, ease: 'power3.out' }, 0.04);
+      tl.fromTo('.bd-rule', { scaleX: 0, transformOrigin: 'center center' }, { scaleX: 1, duration: ${Math.min(0.50, animInDur * 0.48).toFixed(3)}, ease: 'power2.out' }, 0.18);
+      if (document.querySelector('.bd-kpi-pill')) {
+        tl.fromTo('.bd-kpi-pill', { opacity: 0, y: 12, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.36, stagger: 0.10, ease: 'back.out(1.4)' }, 0.32);
+      }
+      ${holdAtEnd ? '' : `tl.to('.bd-frame', { opacity: 0.15, duration: 0.30, ease: 'power2.in' }, ${Math.max(0.6, dur - 0.32).toFixed(3)});`}
+    }
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: `breakdown-${assetType}`,
+    width,
+    height,
+    durationSec: dur,
+    transparent: false,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 2: Kinetic Caption Track (single clip per scene w/ WordBoundary karaoke sync)
+// ---------------------------------------------------------------------------
+export interface HyperframesCaptionBeatItem {
+  text: string;
+  startSec: number;
+  endSec: number;
+  secondarySubCaption?: string;
+  words?: Array<{ text: string; startSec: number; endSec: number; isHighlighted?: boolean }>;
+}
+
+export function buildCaptionTrackCompositionHtml(params: {
+  beats: HyperframesCaptionBeatItem[];
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  isHook?: boolean;
+  highlightWords?: string[];
+  suppressWindows?: Array<{ startSec: number; endSec: number }>;
+  durationSec: number;
+  width: number;
+  height: number;
+}): string {
+  const { width, height, beats, isHook, suppressWindows = [] } = params;
+  const dur = clampDuration(params.durationSec, 0.8, 180);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const isSplitLeft = tokens.frameMode === 'split_frame_left';
+  const isSplitRight = tokens.frameMode === 'split_frame_right';
+  const isLetterbox = tokens.frameMode === 'letterbox_239';
+  const splitWin =
+    isLandscape && (isSplitLeft || isSplitRight)
+      ? getFramedOverlayWindow(tokens.frameMode, width, height)
+      : null;
+  const highlightSet = new Set(
+    (params.highlightWords || []).map((w) => w.trim().toLowerCase()).filter(Boolean)
+  );
+  const fontSize = Math.round(
+    (isLandscape ? height : width) *
+      (splitWin ? (isHook ? 0.038 : 0.034) : isHook ? 0.044 : 0.039)
+  );
+  const maxBandW = splitWin
+    ? splitWin.w
+    : isLandscape
+      ? Math.round(width * 0.82)
+      : Math.round(width * 0.90);
+  const bandBottom = Math.round(
+    height * (isLandscape ? (isLetterbox ? 0.125 : splitWin ? 0.055 : 0.075) : 0.13)
+  );
+  const bandLeft = splitWin
+    ? splitWin.x
+    : Math.round((width - maxBandW) / 2);
+
+  const isKeyWord = (w: { text: string; isHighlighted?: boolean }): boolean => {
+    const clean = w.text.replace(/[।,.;:!?'"()[\]{}]/g, '').toLowerCase();
+    const isNum = /[₹$€£\d%\u0966-\u096F]/.test(w.text);
+    return Boolean(w.isHighlighted || isNum || (clean && highlightSet.has(clean)));
+  };
+
+  const resolveBeatTokens = (beat: HyperframesCaptionBeatItem) =>
+    beat.words && beat.words.length > 0
+      ? beat.words
+      : beat.text
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((w) => ({ text: w, startSec: beat.startSec, endSec: beat.endSec, isHighlighted: false }));
+
+  const beatsHtml = beats
+    .map((beat, bi) => {
+      const tokensList = resolveBeatTokens(beat);
+      const wordsHtml = tokensList
+        .map((w, wi) => {
+          const isKey = isKeyWord(w);
+          return `<span class="cap-w${isKey ? ' cap-w-key' : ''}" data-bi="${bi}" data-wi="${wi}">${escapeHtml(w.text)}</span>`;
+        })
+        .join(' ');
+      return `
+      <div class="cap-beat" id="cap-beat-${bi}" style="opacity:0; pointer-events:none;">
+        <div class="cap-pill ${tokens.captionStyle === 'cinema_shadow' ? 'cap-shadow-only' : ''}">
+          <div class="cap-line">${wordsHtml}</div>
+          ${beat.secondarySubCaption ? `<div class="cap-sub">${escapeHtml(beat.secondarySubCaption)}</div>` : ''}
+        </div>
+      </div>`;
+    })
+    .join('\n');
+
+  const restShadow = '0 3px 14px rgba(0, 0, 0, 0.92), 0 1px 3px rgba(0, 0, 0, 0.96)';
+  const css = `
+.cap-stage {
+  position: absolute;
+  left: ${bandLeft}px;
+  bottom: ${bandBottom}px;
+  width: ${maxBandW}px;
+  max-width: ${maxBandW}px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.cap-beat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.cap-pill {
+  max-width: 100%;
+  padding: ${isLandscape ? (splitWin ? '10px 20px' : '12px 26px') : '14px 22px'};
+  border-radius: 16px;
+  background: rgba(9, 14, 13, 0.80);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  box-sizing: border-box;
+}
+.cap-pill.cap-shadow-only {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 6px 12px;
+}
+.cap-line {
+  font-size: ${fontSize}px;
+  font-weight: 800;
+  line-height: 1.38;
+  color: #FFFFFF;
+  text-shadow: ${restShadow};
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.28em;
+}
+.cap-w {
+  display: inline-block;
+  padding: 0 4px;
+  border-radius: 6px;
+  color: #FFFFFF;
+  transition: none;
+}
+.cap-w.cap-w-key {
+  color: var(--hf-highlight);
+  font-weight: 900;
+}
+.cap-w.active {
+  color: #0B1612;
+  background: var(--hf-accent);
+  text-shadow: none;
+}
+.cap-sub {
+  margin-top: 6px;
+  font-size: ${Math.max(15, Math.round(fontSize * 0.54))}px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.84);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+`;
+
+  const scriptSchedule = beats.map((b, bi) => ({
+    bi,
+    s: Math.max(0, Number(b.startSec.toFixed(3))),
+    e: Math.min(dur, Math.max(b.startSec + 0.08, Number(b.endSec.toFixed(3)))),
+    words: (b.words || []).map((w, wi) => ({
+      wi,
+      s: Math.max(0, Number(w.startSec.toFixed(3))),
+      e: Math.min(dur, Math.max(w.startSec + 0.05, Number(w.endSec.toFixed(3)))),
+      isKey: isKeyWord(w),
+    })),
+  }));
+
+  const scriptJs = `
+    var schedule = ${safeJsonForScript(scriptSchedule)};
+    var suppress = ${safeJsonForScript(suppressWindows)};
+    var keyColor = ${safeJsonForScript(tokens.highlight)};
+    var restShadow = ${safeJsonForScript(restShadow)};
+    function isSuppressed(s, e) {
+      for (var i = 0; i < suppress.length; i++) {
+        if (s >= suppress[i].startSec - 0.04 && e <= suppress[i].endSec + 0.04) return true;
+      }
+      return false;
+    }
+    schedule.forEach(function(b) {
+      if (b.e <= b.s + 0.05 || isSuppressed(b.s, b.e)) return;
+      var el = '#cap-beat-' + b.bi;
+      tl.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, b.s);
+      tl.to(el, { opacity: 0, duration: 0.12, ease: 'power1.in' }, Math.max(b.s + 0.16, b.e - 0.12));
+      b.words.forEach(function(w) {
+        var wSel = '.cap-w[data-bi="' + b.bi + '"][data-wi="' + w.wi + '"]';
+        var restColor = w.isKey ? keyColor : '#FFFFFF';
+        tl.to(wSel, { backgroundColor: ${safeJsonForScript(tokens.accent)}, color: '#0B1612', textShadow: 'none', scale: 1.05, duration: 0.05, ease: 'power1.out' }, w.s);
+        tl.to(wSel, { backgroundColor: 'rgba(0,0,0,0)', color: restColor, textShadow: restShadow, scale: 1, duration: 0.07, ease: 'power1.in' }, Math.max(w.s + 0.06, w.e));
+      });
+    });
+    suppress.forEach(function(sw) {
+      if (sw.endSec <= sw.startSec) return;
+      tl.to('.cap-stage', { opacity: 0, duration: 0.08 }, Math.max(0, sw.startSec));
+      tl.to('.cap-stage', { opacity: 1, duration: 0.12 }, Math.min(duration - 0.02, sw.endSec));
+    });
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'caption-track',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml: `<div class="cap-stage" data-frame-mode="${escapeHtml(tokens.frameMode)}" data-band-left="${bandLeft}" data-band-width="${maxBandW}" data-band-bottom="${bandBottom}">${beatsHtml}</div>`,
+    scriptJs,
+  });
+}
+
+// Helper to map EdgeWordBoundary timestamps onto a beat
+export function buildCaptionBeatWords(params: {
+  beatText: string;
+  beatStartSec: number;
+  beatEndSec: number;
+  boundaries?: EdgeWordBoundary[];
+  globalWordOffset?: number;
+  leadingTrimSec?: number;
+  sceneCapStartSec?: number;
+}): Array<{ text: string; startSec: number; endSec: number }> {
+  const words = params.beatText.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const totalDur = Math.max(0.2, params.beatEndSec - params.beatStartSec);
+  const boundaries = params.boundaries || [];
+  const offset = params.globalWordOffset || 0;
+  const trim = params.leadingTrimSec || 0;
+  const base = params.sceneCapStartSec ?? params.beatStartSec;
+
+  if (boundaries.length > offset + 1) {
+    return words.map((w, idx) => {
+      const b = boundaries[offset + idx];
+      if (b && Number.isFinite(b.offsetSec)) {
+        const s = Math.max(params.beatStartSec, Math.min(params.beatEndSec - 0.06, base + Math.max(0, b.offsetSec - trim)));
+        const nextB = boundaries[offset + idx + 1];
+        const eRaw = nextB && Number.isFinite(nextB.offsetSec)
+          ? base + Math.max(0, nextB.offsetSec - trim)
+          : s + Math.max(0.18, b.durationSec || totalDur / words.length);
+        return { text: w, startSec: s, endSec: Math.min(params.beatEndSec, Math.max(s + 0.08, eRaw)) };
+      }
+      const step = totalDur / words.length;
+      const s = params.beatStartSec + idx * step;
+      return { text: w, startSec: s, endSec: s + step };
+    });
+  }
+
+  const step = totalDur / words.length;
+  return words.map((w, idx) => {
+    const s = params.beatStartSec + idx * step;
+    return { text: w, startSec: s, endSec: s + step };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Chapter Intro Card
+// ---------------------------------------------------------------------------
+export function buildChapterCardCompositionHtml(params: {
+  chapterNum: number;
+  label: string;
+  yearTag?: string;
+  language?: string;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, chapterNum, label, yearTag, language, holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 0.75, 6);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isHi = (language || 'hi').toLowerCase() === 'hi';
+  const cleanLabel = stripChapterTimestampPrefix(label) || (isHi ? 'मुख्य अध्याय' : 'Key Chapter');
+  const chapterWord = isHi ? `अध्याय ${String(chapterNum).padStart(2, '0')}` : `CHAPTER ${String(chapterNum).padStart(2, '0')}`;
+  const exitStart = Math.max(0.6, dur - 0.28).toFixed(3);
+  const numSize = Math.round(Math.min(width, height) * 0.13);
+  const titleSize = Math.max(30, Math.round(Math.min(width, height) * 0.056));
+
+  const css = `
+.ch-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(24, 48, 39, 0.97), rgba(8, 15, 12, 0.98) 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8%;
+}
+.ch-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  max-width: 82%;
+}
+.ch-num {
+  font-size: ${numSize}px;
+  font-weight: 900;
+  line-height: 0.9;
+  color: rgba(245, 197, 66, 0.24);
+  letter-spacing: 0.04em;
+}
+.ch-eyebrow {
+  font-size: ${Math.max(15, Math.round(titleSize * 0.34))}px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: var(--hf-accent);
+  text-transform: uppercase;
+}
+.ch-rule {
+  width: 140px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--hf-accent), transparent);
+}
+.ch-title {
+  font-family: var(--hf-serif);
+  font-size: ${titleSize}px;
+  font-weight: 800;
+  line-height: 1.24;
+  color: var(--hf-text);
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+.ch-year {
+  margin-top: 4px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--hf-border);
+  font-size: ${Math.max(14, Math.round(titleSize * 0.30))}px;
+  font-weight: 800;
+  color: var(--hf-highlight);
+  letter-spacing: 0.14em;
+}
+`;
+
+  const bodyHtml = `
+<div class="ch-backdrop">
+  <div class="ch-card">
+    <div class="ch-num">${String(chapterNum).padStart(2, '0')}</div>
+    <div class="ch-eyebrow">${escapeHtml(chapterWord)}</div>
+    <div class="ch-rule"></div>
+    <div class="ch-title">${escapeHtml(cleanLabel)}</div>
+    ${yearTag ? `<div class="ch-year">${escapeHtml(yearTag)}</div>` : ''}
+  </div>
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.ch-backdrop', { opacity: 0 }, { opacity: 1, duration: 0.22, ease: 'power2.out' }, 0);
+    tl.fromTo('.ch-num', { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'power3.out' }, 0.04);
+    tl.fromTo('.ch-eyebrow', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out' }, 0.12);
+    tl.fromTo('.ch-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.46, ease: 'power2.out' }, 0.18);
+    tl.fromTo('.ch-title', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.40, ease: 'power3.out' }, 0.22);
+    if (document.querySelector('.ch-year')) {
+      tl.fromTo('.ch-year', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.30, ease: 'power2.out' }, 0.34);
+    }
+    ${holdAtEnd ? '' : `tl.to('.ch-backdrop', { opacity: 0, duration: 0.26, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'chapter-card',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Bold Text Beat Card (Kinetic Pull-Quote)
+// ---------------------------------------------------------------------------
+export function buildBoldTextBeatCompositionHtml(params: {
+  headline: string;
+  subLabel: string;
+  highlightWords?: string[];
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, headline, subLabel, highlightWords = [], holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 0.8, 10);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const winBox = isLandscape ? getFramedOverlayWindow(tokens.frameMode, width, height) : null;
+  const btBox = computeBoldTextCardLayoutBox(width, height, tokens.frameMode);
+  const cardW = btBox.w;
+  const exitStart = Math.max(0.5, dur - 0.26).toFixed(3);
+  const hlSet = new Set(highlightWords.map((w) => w.trim().toLowerCase()).filter(Boolean));
+  const styledWords = headline
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => {
+      const clean = w.replace(/[।,.;:!?'"()[\]{}]/g, '').toLowerCase();
+      const hit = /[₹$€£\d%]/.test(w) || (clean && hlSet.has(clean));
+      return `<span class="bt-w ${hit ? 'bt-hl' : ''}">${escapeHtml(w)}</span>`;
+    })
+    .join(' ');
+  const headlineSize = winBox
+    ? Math.max(24, Math.min(Math.round(winBox.h * 0.105), Math.round(cardW * 0.058)))
+    : Math.max(30, Math.round(Math.min(width, height) * 0.056));
+
+  const css = `
+.bt-wrap {
+  position: absolute;
+  ${winBox ? `left: ${winBox.x}px; top: ${winBox.y}px; width: ${winBox.w}px; height: ${winBox.h}px;` : 'inset: 0;'}
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bt-card {
+  width: ${cardW}px;
+  padding: ${Math.round(Math.min(width, height) * 0.045)}px ${Math.round(Math.min(width, height) * 0.055)}px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgba(11, 22, 18, 0.94), rgba(18, 36, 29, 0.92));
+  border: 2px solid var(--hf-border);
+  border-left: 8px solid var(--hf-accent);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.60);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.bt-sub {
+  font-size: ${Math.max(13, Math.round(headlineSize * 0.30))}px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--hf-accent);
+}
+.bt-headline {
+  font-size: ${headlineSize}px;
+  font-weight: 900;
+  line-height: 1.26;
+  color: var(--hf-text);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24em;
+}
+.bt-w { display: inline-block; }
+.bt-hl {
+  color: var(--hf-accent);
+  border-bottom: 3px solid var(--hf-accent);
+  padding-bottom: 1px;
+}
+`;
+
+  const bodyHtml = `
+<div class="bt-wrap">
+  <div class="bt-card">
+    <div class="bt-sub">${escapeHtml(subLabel)}</div>
+    <div class="bt-headline">${styledWords}</div>
+  </div>
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.bt-card', { opacity: 0, x: -36, scale: 0.96 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: 'power3.out' }, 0);
+    tl.fromTo('.bt-w', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.24, stagger: 0.045, ease: 'power2.out' }, 0.14);
+    ${holdAtEnd ? '' : `tl.to('.bt-card', { opacity: 0, x: 24, duration: 0.24, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'bold-text-beat',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Animated Icon Callout Card
+// ---------------------------------------------------------------------------
+function iconSvgPath(icon: MotionIconKind): string {
+  switch (icon) {
+    case 'profit_up':
+      return '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+    case 'loss_down':
+      return '<path d="M3 7l6 6 4-4 8 8"/><path d="M14 17h7v-7"/>';
+    case 'scale_compare':
+      return '<path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7h6l-3-7z"/><path d="M19 7l-3 7h6l-3-7z"/>';
+    case 'alert_shield':
+      return '<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/><path d="M12 8v5"/><path d="M12 16h.01"/>';
+    case 'bank_vault':
+      return '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M12 8v8M8 12h8"/>';
+    case 'rupee_stack':
+    default:
+      return '<path d="M6 4h12M6 9h12M6 9c4 0 6 1.5 6 4s-2 3-6 3l7 5"/>';
+  }
+}
+
+export function buildIconCalloutCompositionHtml(params: {
+  icon: MotionIconKind;
+  headline: string;
+  statLabel?: string;
+  sentiment: FinancialValueSentiment;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, icon, headline, statLabel, sentiment, holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 0.8, 10);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const col = sentimentColor(sentiment, tokens);
+  const isLandscape = width >= height;
+  const icBox = computeIconCalloutLayoutBox(width, height, tokens.frameMode);
+  const cardW = icBox.w;
+  const exitStart = Math.max(0.5, dur - 0.25).toFixed(3);
+
+  const css = `
+.ic-wrap {
+  position: absolute;
+  left: ${icBox.x}px;
+  top: ${icBox.y}px;
+  width: ${cardW}px;
+}
+.ic-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 22px 26px;
+  border-radius: 20px;
+  background: rgba(11, 22, 18, 0.94);
+  border: 2px solid ${col};
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56);
+}
+.ic-badge {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  background: ${sentimentBg(sentiment, tokens)};
+  border: 1.5px solid ${col};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ic-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ic-stat {
+  font-size: ${Math.max(18, Math.round(cardW * 0.042))}px;
+  font-weight: 900;
+  color: ${col};
+  line-height: 1.1;
+}
+.ic-head {
+  font-size: ${Math.max(20, Math.round(cardW * 0.036))}px;
+  font-weight: 800;
+  color: var(--hf-text);
+  line-height: 1.28;
+}
+`;
+
+  const bodyHtml = `
+<div class="ic-wrap">
+  <div class="ic-card">
+    <div class="ic-badge">
+      <svg class="ic-svg" viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        ${iconSvgPath(icon)}
+      </svg>
+    </div>
+    <div class="ic-body">
+      ${statLabel ? `<div class="ic-stat">${escapeHtml(statLabel)}</div>` : ''}
+      <div class="ic-head">${escapeHtml(headline)}</div>
+    </div>
+  </div>
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.ic-card', { opacity: 0, x: -48, scale: 0.94 }, { opacity: 1, x: 0, scale: 1, duration: 0.34, ease: 'back.out(1.4)' }, 0);
+    var paths = document.querySelectorAll('.ic-svg path, .ic-svg rect, .ic-svg circle');
+    paths.forEach(function(p) {
+      if (p.getTotalLength) {
+        var len = p.getTotalLength();
+        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
+        tl.to(p, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.out' }, 0.16);
+      }
+    });
+    ${holdAtEnd ? '' : `tl.to('.ic-card', { opacity: 0, x: -24, duration: 0.22, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'icon-callout',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Rolling Number Pop-In Badge
+// ---------------------------------------------------------------------------
+export interface NumberPopCountUpSpec {
+  animatable: boolean;
+  exactFinal: string;
+  prefix: string;
+  suffix: string;
+  startValue: number;
+  targetValue: number;
+  decimals: number;
+  groupingStyle: 'indian' | 'western' | 'none';
+  explicitPlus: boolean;
+  unicodeMinus: boolean;
+  hasDevanagariDigits: boolean;
+}
+
+const DEVANAGARI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+function toAsciiDigits(raw: string): string {
+  return raw.replace(/[\u0966-\u096F]/g, (ch) => String(ch.charCodeAt(0) - 0x0966));
+}
+
+export function parseNumberPopCountUpSpec(displayValue: string): NumberPopCountUpSpec {
+  const exactFinal = String(displayValue || '');
+  const fallback: NumberPopCountUpSpec = {
+    animatable: false,
+    exactFinal,
+    prefix: '',
+    suffix: '',
+    startValue: 0,
+    targetValue: 0,
+    decimals: 0,
+    groupingStyle: 'none',
+    explicitPlus: false,
+    unicodeMinus: false,
+    hasDevanagariDigits: false,
+  };
+  if (!exactFinal.trim()) return fallback;
+
+  // Extract a single leading sign/currency prefix, numeric token, and trailing unit/suffix.
+  const match = exactFinal.match(
+    /^(\s*)([-−+]?\s*(?:(?:₹|\$|€|£|Rs\.?|INR|USD)\s*)?[-−+]?\s*)([\d\u0966-\u096F][\d,\u0966-\u096F]*(?:\.[\d\u0966-\u096F]+)?)(.*)$/i
+  );
+  if (!match) return fallback;
+
+  const leadingWs = match[1] || '';
+  const rawPrefix = match[2] || '';
+  const rawNumToken = match[3] || '';
+  const suffix = match[4] || '';
+
+  // Avoid mis-animating compound multi-number expressions (e.g. "10 to 20" or "2020-2025").
+  if (/[\d\u0966-\u096F]/.test(suffix)) return fallback;
+
+  const hasDevanagariDigits = /[\u0966-\u096F]/.test(rawNumToken);
+  const asciiNum = toAsciiDigits(rawNumToken);
+  const dotIdx = asciiNum.indexOf('.');
+  const decimals = dotIdx >= 0 ? Math.min(4, asciiNum.length - dotIdx - 1) : 0;
+  const intPart = dotIdx >= 0 ? asciiNum.slice(0, dotIdx) : asciiNum;
+
+  let groupingStyle: 'indian' | 'western' | 'none' = 'none';
+  if (intPart.includes(',')) {
+    groupingStyle = /^\d{1,2}(?:,\d{2})+,\d{3}$/.test(intPart) ? 'indian' : 'western';
+  }
+
+  const parsedAbs = Number(asciiNum.replace(/,/g, ''));
+  if (!Number.isFinite(parsedAbs)) return fallback;
+
+  const signMatch = rawPrefix.match(/[-−+]/);
+  const signChar = signMatch ? signMatch[0] : '';
+  const isNegative = signChar === '-' || signChar === '−';
+  const unicodeMinus = signChar === '−';
+  const explicitPlus = signChar === '+';
+  // Keep currency symbol cleanly positioned without duplicating the sign during interpolation.
+  const prefixNoSign = rawPrefix.replace(/[-−+]\s*/g, '');
+  const prefix = `${leadingWs}${prefixNoSign}`;
+  const targetValue = isNegative ? -parsedAbs : parsedAbs;
+
+  if (parsedAbs === 0) return fallback;
+
+  return {
+    animatable: true,
+    exactFinal,
+    prefix,
+    suffix,
+    startValue: 0,
+    targetValue,
+    decimals,
+    groupingStyle,
+    explicitPlus,
+    unicodeMinus,
+    hasDevanagariDigits,
+  };
+}
+
+export function formatNumberPopInterpolatedValue(raw: number, spec: NumberPopCountUpSpec): string {
+  if (!spec.animatable) return spec.exactFinal;
+  const neg = raw < 0 && Math.abs(raw) >= Math.pow(10, -(spec.decimals + 1)) * 0.5;
+  const absVal = Math.abs(raw);
+  const fixed = absVal.toFixed(spec.decimals);
+  const parts = fixed.split('.');
+  let intStr = parts[0];
+  if (spec.groupingStyle === 'indian' && intStr.length > 3) {
+    const last3 = intStr.slice(-3);
+    const rest = intStr.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    intStr = `${rest},${last3}`;
+  } else if (spec.groupingStyle === 'western' && intStr.length > 3) {
+    intStr = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  let numStr = parts.length > 1 ? `${intStr}.${parts[1]}` : intStr;
+  if (spec.hasDevanagariDigits) {
+    numStr = numStr.replace(/\d/g, (d) => DEVANAGARI_DIGITS[Number(d)] || d);
+  }
+  const signStr = neg ? (spec.unicodeMinus ? '−' : '-') : spec.explicitPlus ? '+' : '';
+  return `${signStr}${spec.prefix}${numStr}${spec.suffix}`;
+}
+
+export function buildNumberPopInCompositionHtml(params: {
+  event: ScriptNumberPopEvent;
+  position: 'top_left' | 'top_right';
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+  compactBox?: CompactCanvasBox;
+}): string {
+  const { width, height, event, position, holdAtEnd, compactBox } = params;
+  const dur = clampDuration(params.durationSec, 0.5, 8);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const col = sentimentColor(event.sentiment, tokens);
+  const npBox = computeNumberPopLayoutBox(width, height, position, tokens.frameMode);
+  const cardW = npBox.w;
+  const fullCardX = npBox.x;
+  const fullCardY = npBox.y;
+  const outCanvasW = compactBox ? compactBox.canvasW : width;
+  const outCanvasH = compactBox ? compactBox.canvasH : height;
+  const cardX = compactBox ? compactBox.innerX : fullCardX;
+  const cardY = compactBox ? compactBox.innerY : fullCardY;
+  const exitStart = Math.max(0.45, dur - 0.24).toFixed(3);
+  const countSpec = parseNumberPopCountUpSpec(event.displayValue);
+  const countDur = Number(Math.min(Math.max(0.32, dur * 0.68), 0.90).toFixed(3));
+  const countStart = 0.04;
+  const valLen = Math.max(1, event.displayValue.length);
+  const baseValFont = Math.max(26, Math.round(cardW * 0.125));
+  const valFont = valLen > 12
+    ? Math.max(22, Math.round(baseValFont * 0.78))
+    : valLen > 9
+      ? Math.max(24, Math.round(baseValFont * 0.88))
+      : baseValFont;
+
+  const css = `
+.np-card {
+  position: absolute;
+  left: ${cardX}px;
+  top: ${cardY}px;
+  width: ${cardW}px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: ${sentimentBg(event.sentiment, tokens)};
+  border: 2px solid ${col};
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.np-tag {
+  font-size: ${Math.max(12, Math.round(cardW * 0.042))}px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: ${col};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.np-val {
+  font-size: ${valFont}px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: ${Math.round(valFont * 1.12)}px;
+}
+.np-num {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.np-ctx {
+  font-size: ${Math.max(13, Math.round(cardW * 0.044))}px;
+  font-weight: 600;
+  color: var(--hf-muted);
+  line-height: 1.25;
+}
+`;
+
+  const initialValText = countSpec.animatable
+    ? formatNumberPopInterpolatedValue(countSpec.startValue, countSpec)
+    : countSpec.exactFinal;
+  const bodyHtml = `
+<div class="np-card" data-count-anim="${countSpec.animatable ? '1' : '0'}" data-final-value="${escapeHtml(countSpec.exactFinal)}">
+  <div class="np-tag">${escapeHtml(event.sentimentTag || event.sentiment.toUpperCase())}</div>
+  <div class="np-val"><span class="np-num">${escapeHtml(initialValText)}</span></div>
+  ${event.contextLabel ? `<div class="np-ctx">${escapeHtml(event.contextLabel)}</div>` : ''}
+</div>`;
+
+  const scriptJs = `
+    var npSpec = ${safeJsonForScript(countSpec)};
+    var npDevDigits = ${safeJsonForScript(DEVANAGARI_DIGITS)};
+    function formatNpValue(raw) {
+      if (!npSpec.animatable) return npSpec.exactFinal;
+      var eps = Math.pow(10, -(npSpec.decimals + 1)) * 0.5;
+      var neg = raw < 0 && Math.abs(raw) >= eps;
+      var fixed = Math.abs(raw).toFixed(npSpec.decimals);
+      var parts = fixed.split('.');
+      var intStr = parts[0];
+      if (npSpec.groupingStyle === 'indian' && intStr.length > 3) {
+        var last3 = intStr.slice(-3);
+        var rest = intStr.slice(0, -3).replace(/\\B(?=(\\d{2})+(?!\\d))/g, ',');
+        intStr = rest + ',' + last3;
+      } else if (npSpec.groupingStyle === 'western' && intStr.length > 3) {
+        intStr = intStr.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',');
+      }
+      var numStr = parts.length > 1 ? intStr + '.' + parts[1] : intStr;
+      if (npSpec.hasDevanagariDigits) {
+        numStr = numStr.replace(/\\d/g, function(d) { return npDevDigits[Number(d)] || d; });
+      }
+      var signStr = neg ? (npSpec.unicodeMinus ? '−' : '-') : (npSpec.explicitPlus ? '+' : '');
+      return signStr + npSpec.prefix + numStr + npSpec.suffix;
+    }
+    var npEl = document.querySelector('.np-num');
+    var npState = { v: npSpec.startValue };
+    tl.fromTo('.np-card', { opacity: 0, scale: 0.72, y: -8 }, { opacity: 1, scale: 1, y: 0, duration: 0.30, ease: 'back.out(2.0)' }, 0);
+    if (npEl && npSpec.animatable) {
+      npEl.textContent = formatNpValue(npSpec.startValue);
+      tl.fromTo(
+        npState,
+        { v: npSpec.startValue },
+        {
+          v: npSpec.targetValue,
+          duration: ${countDur},
+          ease: 'power3.out',
+          onUpdate: function() { npEl.textContent = formatNpValue(npState.v); },
+          onComplete: function() { npEl.textContent = npSpec.exactFinal; }
+        },
+        ${countStart}
+      );
+      tl.set(npEl, { textContent: npSpec.exactFinal }, ${(countStart + countDur).toFixed(3)});
+    }
+    ${holdAtEnd ? '' : `tl.to('.np-card', { opacity: 0, scale: 0.90, duration: 0.22, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'number-pop-in',
+    width: outCanvasW,
+    height: outCanvasH,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Broadcast Lower Third
+// ---------------------------------------------------------------------------
+export function buildLowerThirdCompositionHtml(params: {
+  lowerThird: MBLowerThirdOverlay;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+  compactBox?: CompactCanvasBox;
+}): string {
+  const { width, height, lowerThird, holdAtEnd, compactBox } = params;
+  const dur = clampDuration(params.durationSec, 0.6, 14);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const exitStart = Math.max(0.5, dur - 0.28).toFixed(3);
+  const ltBox = computeLowerThirdLayoutBox(width, height, tokens.frameMode);
+  const fullLeft = ltBox.x;
+  const fullBottom = ltBox.bottom;
+  const outCanvasW = compactBox ? compactBox.canvasW : width;
+  const outCanvasH = compactBox ? compactBox.canvasH : height;
+  const left = compactBox ? compactBox.innerX : fullLeft;
+  const bottom = compactBox
+    ? Math.max(8, compactBox.overlayY + compactBox.canvasH - (height - fullBottom))
+    : fullBottom;
+
+  const css = `
+.lt-wrap {
+  position: absolute;
+  left: ${left}px;
+  bottom: ${bottom}px;
+  max-width: ${ltBox.w}px;
+  display: flex;
+  align-items: stretch;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+}
+.lt-bar {
+  width: 7px;
+  background: var(--hf-accent);
+  flex-shrink: 0;
+}
+.lt-body {
+  padding: 14px 22px;
+  background: rgba(11, 22, 18, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lt-title {
+  font-size: ${Math.max(20, Math.round(Math.min(width, height) * 0.032))}px;
+  font-weight: 800;
+  color: var(--hf-text);
+  line-height: 1.2;
+}
+.lt-sub {
+  font-size: ${Math.max(14, Math.round(Math.min(width, height) * 0.021))}px;
+  font-weight: 600;
+  color: var(--hf-accent);
+  line-height: 1.25;
+}
+.lt-src {
+  font-size: ${Math.max(12, Math.round(Math.min(width, height) * 0.017))}px;
+  font-weight: 600;
+  color: var(--hf-muted);
+}
+`;
+
+  const bodyHtml = `
+<div class="lt-wrap">
+  <div class="lt-bar"></div>
+  <div class="lt-body">
+    <div class="lt-title">${escapeHtml(lowerThird.title)}</div>
+    ${lowerThird.subtitle ? `<div class="lt-sub">${escapeHtml(lowerThird.subtitle)}</div>` : ''}
+    ${lowerThird.sourceTag ? `<div class="lt-src">${escapeHtml(lowerThird.sourceTag)}</div>` : ''}
+  </div>
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.lt-wrap', { opacity: 0, x: -48 }, { opacity: 1, x: 0, duration: 0.34, ease: 'power3.out' }, 0);
+    tl.fromTo('.lt-bar', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.28, ease: 'power2.out' }, 0.06);
+    ${holdAtEnd ? '' : `tl.to('.lt-wrap', { opacity: 0, x: -32, duration: 0.24, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'lower-third',
+    width: outCanvasW,
+    height: outCanvasH,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Pattern Interrupt Stinger
+// ---------------------------------------------------------------------------
+export function computePatternInterruptLayoutBox(
+  width: number,
+  height: number,
+  frameMode?: string
+): { x: number; y: number; w: number; h: number } {
+  const isLandscape = width >= height;
+  const win = isLandscape ? getFramedOverlayWindow(frameMode, width, height) : null;
+  if (win) {
+    const padX = Math.max(10, Math.round(win.w * 0.02));
+    const w = Math.max(220, win.w - padX * 2);
+    const h = Math.round(Math.min(win.h * 0.44, height * 0.30));
+    const x = win.x + Math.round((win.w - w) / 2);
+    const y = win.y + Math.round((win.h - h) / 2);
+    return { x, y, w, h };
+  }
+  const h = Math.round(height * 0.32);
+  const y = Math.round((height - h) / 2);
+  return { x: 0, y, w: width, h };
+}
+
+export function buildPatternInterruptCompositionHtml(params: {
+  headline: string;
+  tag: string;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, headline, tag, holdAtEnd } = params;
+  const dur = clampDuration(params.durationSec, 0.55, 6);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const exitStart = Math.max(0.45, dur - 0.24).toFixed(3);
+  const box = computePatternInterruptLayoutBox(width, height, params.template?.frameMode);
+  const isFramed = box.x > 0 || box.w < width;
+  const padV = Math.round(isFramed ? Math.min(height * 0.032, box.h * 0.16) : height * 0.045);
+  const padH = isFramed ? Math.round(box.w * 0.06) : Math.round(width * 0.08);
+  const headSize = isFramed
+    ? Math.max(22, Math.round(Math.min(box.w * 0.062, box.h * 0.24)))
+    : Math.max(30, Math.round(Math.min(width, height) * 0.056));
+
+  const css = `
+.pi-band {
+  position: absolute;
+  left: ${box.x}px;
+  top: ${box.y}px;
+  width: ${box.w}px;
+  min-height: ${box.h}px;
+  max-height: ${box.h}px;
+  padding: ${padV}px ${padH}px;
+  background: linear-gradient(90deg, rgba(11, 22, 18, 0.96), rgba(20, 42, 34, 0.96), rgba(11, 22, 18, 0.96));
+  border-top: 4px solid var(--hf-accent);
+  border-bottom: 4px solid var(--hf-accent);
+  ${isFramed ? 'border-radius: 10px; border-left: 1px solid rgba(255,255,255,0.14); border-right: 1px solid rgba(255,255,255,0.14);' : ''}
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: ${isFramed ? 8 : 12}px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.pi-tag {
+  padding: 5px 16px;
+  border-radius: 6px;
+  background: var(--hf-accent);
+  color: #0B1612;
+  font-size: ${Math.max(12, Math.round(Math.min(width, height) * (isFramed ? 0.018 : 0.022)))}px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.pi-head {
+  font-size: ${headSize}px;
+  font-weight: 900;
+  color: #FFFFFF;
+  line-height: 1.24;
+  max-width: ${isFramed ? '94%' : '88%'};
+}
+`;
+
+  const bodyHtml = `
+<div class="pi-band">
+  <div class="pi-tag">${escapeHtml(tag)}</div>
+  <div class="pi-head">${escapeHtml(headline)}</div>
+</div>`;
+
+  const scriptJs = `
+    tl.fromTo('.pi-band', { opacity: 0, scaleY: 0.08 }, { opacity: 1, scaleY: 1, duration: 0.24, ease: 'power3.out' }, 0);
+    tl.fromTo('.pi-tag', { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.22, ease: 'back.out(1.8)' }, 0.12);
+    tl.fromTo('.pi-head', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.28, ease: 'power3.out' }, 0.16);
+    ${holdAtEnd ? '' : `tl.to('.pi-band', { opacity: 0, scaleY: 0.08, duration: 0.22, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'pattern-interrupt',
+    width,
+    height,
+    durationSec: dur,
+    transparent: true,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// TIER 3: Full-Frame Animated Outro / CTA End Card — OPAQUE MP4
+// ---------------------------------------------------------------------------
+export function buildOutroEndCardCompositionHtml(params: {
+  ctaLine: string;
+  disclaimer?: string;
+  brandWordmark?: string;
+  brandHandle?: string;
+  variant?: MBOutroVariantId;
+  template?: DocRenderTemplate | null;
+  brandTheme?: SignatureBrandThemeConfig | null;
+  durationSec: number;
+  width: number;
+  height: number;
+  holdAtEnd?: boolean;
+}): string {
+  const { width, height, ctaLine, disclaimer, brandWordmark, brandHandle, holdAtEnd } = params;
+  const variant: MBOutroVariantId = params.variant || 'classic_vault';
+  const dur = clampDuration(params.durationSec, 1.5, 15);
+  const tokens = buildTemplateTokens(params.template, params.brandTheme);
+  const isLandscape = width >= height;
+  const exitStart = Math.max(2.0, dur - 0.55).toFixed(3);
+  const wordmark = brandWordmark || 'Finance ki files';
+  const handle = brandHandle || '@financekifiles';
+  const safeCta = ctaLine || 'अगले विश्लेषण के लिए सब्सक्राइब करें';
+  const safeDisclaimer = disclaimer || 'यह वीडियो केवल शैक्षिक और जानकारी के उद्देश्य से है।';
+  const minDim = Math.min(width, height);
+  const brandSize = Math.max(24, Math.round(minDim * 0.044));
+  const handleSize = Math.max(15, Math.round(minDim * 0.022));
+  const ctaSize = Math.max(26, Math.round(minDim * (variant === 'split_accent_band' && isLandscape ? 0.046 : 0.050)));
+  const slotFont = Math.max(13, Math.round(minDim * 0.019));
+  const footSize = Math.max(14, Math.round(minDim * 0.021));
+
+  let variantCss = '';
+  let chromeHtml = '';
+  let bodyContentHtml = '';
+  let variantAnimJs = '';
+
+  const slotsHtml = `
+    <div class="out-slots">
+      <div class="out-slot">NEXT EPISODE</div>
+      <div class="out-slot">PLAYLIST</div>
+    </div>`;
+
+  if (variant === 'split_accent_band') {
+    variantCss = `
+.out-bg {
+  background: linear-gradient(135deg, #090D16 0%, #111827 62%, ${tokens.primarySurface} 100%);
+  padding: ${isLandscape ? '6% 6% 6% 8.5%' : '10% 7%'};
+  text-align: ${isLandscape ? 'left' : 'center'};
+  align-items: ${isLandscape ? 'flex-start' : 'center'};
+}
+.out-split-stripe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: ${Math.max(10, Math.round(width * 0.016))}px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--hf-highlight), var(--hf-accent));
+  z-index: 3;
+}
+.out-split-bar {
+  position: absolute;
+  left: ${Math.round(width * 0.052)}px;
+  top: 16%;
+  width: 6px;
+  height: 62%;
+  border-radius: 3px;
+  background: var(--hf-accent);
+  opacity: 0.72;
+  z-index: 2;
+}
+.out-split-grid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: ${isLandscape ? 'row' : 'column'};
+  align-items: center;
+  justify-content: ${isLandscape ? 'space-between' : 'center'};
+  gap: ${isLandscape ? '48px' : '28px'};
+}
+.out-split-left {
+  flex: ${isLandscape ? '1.18' : '0 0 auto'};
+  display: flex;
+  flex-direction: column;
+  align-items: ${isLandscape ? 'flex-start' : 'center'};
+  gap: 16px;
+}
+.out-rule {
+  width: ${Math.round(width * 0.16)}px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--hf-highlight);
+}
+.out-cta {
+  max-width: ${isLandscape ? '96%' : '88%'};
+}
+.out-cta-pill {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 12px 26px;
+  border-radius: 4px;
+  background: var(--hf-highlight);
+  color: #090D16;
+  font-size: ${Math.max(13, Math.round(minDim * 0.020))}px;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.out-slots {
+  flex: ${isLandscape ? '0.88' : '0 0 auto'};
+  flex-direction: ${isLandscape ? 'column' : 'row'};
+  align-items: ${isLandscape ? 'stretch' : 'center'};
+  gap: ${isLandscape ? '22px' : '16px'};
+  width: ${isLandscape ? 'auto' : '100%'};
+}
+.out-slot {
+  width: ${isLandscape ? '100%' : '46%'};
+  border-style: solid;
+  border-color: rgba(245, 197, 66, 0.55);
+  border-left: 5px solid var(--hf-highlight);
+  border-radius: 8px;
+}
+.out-foot {
+  max-width: 100%;
+  text-align: ${isLandscape ? 'left' : 'center'};
+}
+`;
+    chromeHtml = `<div class="out-split-stripe"></div><div class="out-split-bar"></div>`;
+    bodyContentHtml = `
+  <div class="out-split-grid">
+    <div class="out-split-left">
+      <div class="out-top">
+        <div class="out-brand">${escapeHtml(wordmark)}</div>
+        <div class="out-handle">${escapeHtml(handle)}</div>
+      </div>
+      <div class="out-rule"></div>
+      <div class="out-cta">${escapeHtml(safeCta)}</div>
+      <div class="out-cta-pill">SUBSCRIBE • NEXT FILE</div>
+    </div>
+    ${slotsHtml}
+  </div>
+  <div class="out-foot">${escapeHtml(safeDisclaimer)}</div>`;
+    variantAnimJs = `
+    tl.fromTo('.out-split-stripe', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.45, ease: 'power3.out' }, 0);
+    tl.fromTo('.out-split-bar', { scaleY: 0, transformOrigin: 'top center' }, { scaleY: 1, duration: 0.50, ease: 'power2.out' }, 0.12);
+    tl.fromTo('.out-top', { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.44, ease: 'power3.out' }, 0.10);
+    tl.fromTo('.out-rule', { scaleX: 0, transformOrigin: 'left center' }, { scaleX: 1, duration: 0.40, ease: 'power2.out' }, 0.22);
+    tl.fromTo('.out-cta', { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.46, ease: 'power3.out' }, 0.26);
+    tl.fromTo('.out-cta-pill', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.36, ease: 'back.out(1.6)' }, 0.40);
+    tl.fromTo('.out-slot', { opacity: 0, x: 28 }, { opacity: 1, x: 0, duration: 0.42, stagger: 0.14, ease: 'power3.out' }, 0.38);
+    tl.fromTo('.out-foot', { opacity: 0 }, { opacity: 1, duration: 0.42 }, 0.62);`;
+  } else if (variant === 'editorial_framed_card') {
+    variantCss = `
+.out-bg {
+  background: radial-gradient(circle at 50% 45%, #1E293B, #0B0F17 68%, #05070C 100%);
+  padding: ${isLandscape ? '6.5% 8%' : '9% 7%'};
+}
+.out-card-frame {
+  position: absolute;
+  inset: ${isLandscape ? '6% 6.5%' : '6.5% 5.5%'};
+  border-radius: 6px;
+  background: rgba(13, 19, 31, 0.90);
+  border: 1.5px solid #334155;
+  z-index: 1;
+}
+.out-corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-color: var(--hf-highlight);
+  border-style: solid;
+  z-index: 3;
+}
+.out-c-tl { top: ${isLandscape ? '6%' : '6.5%'}; left: ${isLandscape ? '6.5%' : '5.5%'}; border-width: 3px 0 0 3px; }
+.out-c-tr { top: ${isLandscape ? '6%' : '6.5%'}; right: ${isLandscape ? '6.5%' : '5.5%'}; border-width: 3px 3px 0 0; }
+.out-c-bl { bottom: ${isLandscape ? '6%' : '6.5%'}; left: ${isLandscape ? '6.5%' : '5.5%'}; border-width: 0 0 3px 3px; }
+.out-c-br { bottom: ${isLandscape ? '6%' : '6.5%'}; right: ${isLandscape ? '6.5%' : '5.5%'}; border-width: 0 3px 3px 0; }
+.out-dossier-kicker {
+  position: relative;
+  z-index: 2;
+  padding: 4px 14px;
+  border: 1px solid rgba(245, 197, 66, 0.45);
+  border-radius: 4px;
+  color: var(--hf-highlight);
+  font-size: ${Math.max(11, Math.round(minDim * 0.016))}px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.out-cta-pill {
+  padding: 10px 26px;
+  border-radius: 4px;
+  background: #18181B;
+  border: 2px solid #DC2626;
+  color: #F8FAFC;
+  font-size: ${Math.max(13, Math.round(minDim * 0.019))}px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.out-slot {
+  border-style: solid;
+  border-radius: 6px;
+  border-color: rgba(148, 163, 184, 0.42);
+  background: rgba(15, 23, 42, 0.72);
+}
+`;
+    chromeHtml = `
+      <div class="out-card-frame"></div>
+      <div class="out-corner out-c-tl"></div>
+      <div class="out-corner out-c-tr"></div>
+      <div class="out-corner out-c-bl"></div>
+      <div class="out-corner out-c-br"></div>`;
+    bodyContentHtml = `
+  <div class="out-top">
+    <div class="out-dossier-kicker">END OF FILE</div>
+    <div class="out-brand">${escapeHtml(wordmark)}</div>
+    <div class="out-handle">${escapeHtml(handle)}</div>
+  </div>
+  <div class="out-mid">
+    <div class="out-cta">${escapeHtml(safeCta)}</div>
+    <div class="out-cta-pill">SUBSCRIBE FOR NEXT CASE STUDY</div>
+    ${slotsHtml}
+  </div>
+  <div class="out-foot">${escapeHtml(safeDisclaimer)}</div>`;
+    variantAnimJs = `
+    tl.fromTo('.out-card-frame', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out' }, 0);
+    tl.fromTo('.out-corner', { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.35, stagger: 0.05, ease: 'back.out(2)' }, 0.12);
+    tl.fromTo('.out-top', { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' }, 0.18);
+    tl.fromTo('.out-cta', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.46, ease: 'power3.out' }, 0.28);
+    tl.fromTo('.out-cta-pill', { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.34, ease: 'power2.out' }, 0.40);
+    tl.fromTo('.out-slot', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.40, stagger: 0.12, ease: 'power3.out' }, 0.46);
+    tl.fromTo('.out-foot', { opacity: 0 }, { opacity: 1, duration: 0.42 }, 0.65);`;
+  } else if (variant === 'minimal_cinematic') {
+    const barH = Math.round(height * 0.068);
+    variantCss = `
+.out-bg {
+  background: radial-gradient(circle at 50% 48%, #161E2E 0%, #06090F 74%, #020408 100%);
+  padding: ${barH + Math.round(height * 0.04)}px 8%;
+}
+.out-bar-top, .out-bar-bot {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: ${barH}px;
+  background: #020408;
+  z-index: 3;
+}
+.out-bar-top { top: 0; border-bottom: 1px solid rgba(245, 197, 66, 0.38); }
+.out-bar-bot { bottom: 0; border-top: 1px solid rgba(245, 197, 66, 0.38); }
+.out-brand { letter-spacing: 0.14em; }
+.out-cinema-rule {
+  width: ${Math.round(width * 0.12)}px;
+  height: 2px;
+  background: #B91C1C;
+}
+.out-slot {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.025);
+}
+`;
+    chromeHtml = `<div class="out-bar-top"></div><div class="out-bar-bot"></div>`;
+    bodyContentHtml = `
+  <div class="out-top">
+    <div class="out-brand">${escapeHtml(wordmark)}</div>
+    <div class="out-handle">${escapeHtml(handle)}</div>
+  </div>
+  <div class="out-mid">
+    <div class="out-cinema-rule"></div>
+    <div class="out-cta">${escapeHtml(safeCta)}</div>
+    ${slotsHtml}
+  </div>
+  <div class="out-foot">${escapeHtml(safeDisclaimer)}</div>`;
+    variantAnimJs = `
+    tl.fromTo('.out-bar-top', { y: -${barH} }, { y: 0, duration: 0.48, ease: 'power3.out' }, 0);
+    tl.fromTo('.out-bar-bot', { y: ${barH} }, { y: 0, duration: 0.48, ease: 'power3.out' }, 0);
+    tl.fromTo('.out-top', { opacity: 0, letterSpacing: '0.28em' }, { opacity: 1, letterSpacing: '0.14em', duration: 0.65, ease: 'power2.out' }, 0.16);
+    tl.fromTo('.out-cinema-rule', { scaleX: 0 }, { scaleX: 1, duration: 0.46, ease: 'power2.out' }, 0.28);
+    tl.fromTo('.out-cta', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.52, ease: 'power2.out' }, 0.34);
+    tl.fromTo('.out-slot', { opacity: 0 }, { opacity: 1, duration: 0.44, stagger: 0.18, ease: 'power1.out' }, 0.50);
+    tl.fromTo('.out-foot', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.72);`;
+  } else if (variant === 'spotlight_emblem') {
+    variantCss = `
+.out-bg {
+  background: radial-gradient(circle at 50% 42%, #2B3A55 0%, #0D1422 52%, #05080F 100%);
+  padding: ${isLandscape ? '6% 7%' : '10% 7%'};
+}
+.out-emblem-outer {
+  position: absolute;
+  width: ${Math.round(minDim * 0.78)}px;
+  height: ${Math.round(minDim * 0.78)}px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 197, 66, 0.24);
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.out-emblem-inner {
+  position: absolute;
+  width: ${Math.round(minDim * 0.56)}px;
+  height: ${Math.round(minDim * 0.56)}px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(245, 197, 66, 0.28);
+  top: 46%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.out-emblem-bezel {
+  position: absolute;
+  inset: 5% 5%;
+  border-radius: 18px;
+  border: 1.5px solid rgba(148, 163, 184, 0.34);
+  z-index: 1;
+}
+.out-emblem-badge {
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: rgba(184, 134, 45, 0.22);
+  border: 1px solid #B8862D;
+  color: #FDE68A;
+  font-size: ${Math.max(12, Math.round(minDim * 0.017))}px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.out-cta-pill {
+  padding: 11px 28px;
+  border-radius: 999px;
+  background: #B8862D;
+  color: #090D16;
+  font-size: ${Math.max(13, Math.round(minDim * 0.019))}px;
+  font-weight: 900;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.out-slot {
+  border: 1.5px solid rgba(253, 230, 138, 0.42);
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.50);
+}
+`;
+    chromeHtml = `
+      <div class="out-emblem-bezel"></div>
+      <div class="out-emblem-outer"></div>
+      <div class="out-emblem-inner"></div>`;
+    bodyContentHtml = `
+  <div class="out-top">
+    <div class="out-emblem-badge">FEATURED ARCHIVE</div>
+    <div class="out-brand">${escapeHtml(wordmark)}</div>
+    <div class="out-handle">${escapeHtml(handle)}</div>
+  </div>
+  <div class="out-mid">
+    <div class="out-cta">${escapeHtml(safeCta)}</div>
+    <div class="out-cta-pill">SUBSCRIBE • TURN ON BELL</div>
+    ${slotsHtml}
+  </div>
+  <div class="out-foot">${escapeHtml(safeDisclaimer)}</div>`;
+    variantAnimJs = `
+    tl.fromTo('.out-emblem-outer', { scale: 0.80, opacity: 0.2 }, { scale: 1.06, opacity: 0.85, duration: ${dur}, ease: 'sine.out' }, 0);
+    tl.fromTo('.out-emblem-inner', { scale: 1.12, opacity: 0.15, rotation: 0 }, { scale: 0.96, opacity: 0.72, rotation: 24, duration: ${dur}, ease: 'none' }, 0);
+    tl.fromTo('.out-emblem-bezel', { opacity: 0 }, { opacity: 1, duration: 0.40 }, 0.05);
+    tl.fromTo('.out-top', { opacity: 0, scale: 0.90 }, { opacity: 1, scale: 1, duration: 0.48, ease: 'back.out(1.6)' }, 0.12);
+    tl.fromTo('.out-cta', { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.48, ease: 'power3.out' }, 0.26);
+    tl.fromTo('.out-cta-pill', { opacity: 0, scale: 0.86 }, { opacity: 1, scale: 1, duration: 0.36, ease: 'back.out(1.8)' }, 0.40);
+    tl.fromTo('.out-slot', { opacity: 0, scale: 0.90 }, { opacity: 1, scale: 1, duration: 0.42, stagger: 0.14, ease: 'back.out(1.4)' }, 0.46);
+    tl.fromTo('.out-foot', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.68);`;
+  } else {
+    // classic_vault (default)
+    variantCss = `
+.out-ring {
+  position: absolute;
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 1.5px solid rgba(245, 197, 66, 0.18);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.out-vault-border {
+  position: absolute;
+  inset: 4.5% 4%;
+  border-radius: 12px;
+  border: 2px solid rgba(245, 197, 66, 0.28);
+  z-index: 1;
+}
+`;
+    chromeHtml = `<div class="out-vault-border"></div><div class="out-ring"></div>`;
+    bodyContentHtml = `
+  <div class="out-top">
+    <div class="out-brand">${escapeHtml(wordmark)}</div>
+    <div class="out-handle">${escapeHtml(handle)}</div>
+  </div>
+  <div class="out-mid">
+    <div class="out-cta">${escapeHtml(safeCta)}</div>
+    ${slotsHtml}
+  </div>
+  <div class="out-foot">${escapeHtml(safeDisclaimer)}</div>`;
+    variantAnimJs = `
+    tl.fromTo('.out-ring', { scale: 0.85, opacity: 0.25 }, { scale: 1.15, opacity: 0.7, duration: ${dur}, ease: 'none' }, 0);
+    tl.fromTo('.out-vault-border', { opacity: 0 }, { opacity: 1, duration: 0.40 }, 0.04);
+    tl.fromTo('.out-top', { opacity: 0, y: -18 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.08);
+    tl.fromTo('.out-cta', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.50, ease: 'power3.out' }, 0.22);
+    tl.fromTo('.out-slot', { opacity: 0, scale: 0.90 }, { opacity: 1, scale: 1, duration: 0.42, stagger: 0.14, ease: 'back.out(1.4)' }, 0.42);
+    tl.fromTo('.out-foot', { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.65);`;
+  }
+
+  const css = `
+.out-bg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 30%, ${tokens.primarySurface}, ${tokens.primaryBg} 74%);
+  padding: ${isLandscape ? '6% 7%' : '10% 7%'};
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.out-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.out-brand {
+  font-size: ${brandSize}px;
+  font-weight: 900;
+  color: var(--hf-accent);
+  letter-spacing: 0.06em;
+}
+.out-handle {
+  font-size: ${handleSize}px;
+  font-weight: 600;
+  color: var(--hf-muted);
+}
+.out-mid {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.out-cta {
+  max-width: 82%;
+  font-size: ${ctaSize}px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #FFFFFF;
+}
+.out-slots {
+  display: flex;
+  justify-content: center;
+  gap: ${isLandscape ? '40px' : '18px'};
+  width: 100%;
+}
+.out-slot {
+  width: ${isLandscape ? '34%' : '46%'};
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  border: 2px dashed rgba(245, 197, 66, 0.45);
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: ${slotFont}px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+.out-foot {
+  position: relative;
+  z-index: 2;
+  max-width: 86%;
+  font-size: ${footSize}px;
+  color: rgba(226, 232, 240, 0.84);
+  line-height: 1.4;
+}
+.out-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  z-index: 4;
+}
+.out-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--hf-accent), var(--hf-highlight));
+  transform-origin: left center;
+}
+${variantCss}
+`;
+
+  const bodyHtml = `
+<div class="out-bg out-variant-${escapeHtml(variant)}" data-outro-variant="${escapeHtml(variant)}">
+  ${chromeHtml}
+  ${bodyContentHtml}
+  <div class="out-progress"><div class="out-progress-fill"></div></div>
+</div>`;
+
+  const scriptJs = `
+    ${variantAnimJs}
+    tl.fromTo('.out-progress-fill', { scaleX: 0 }, { scaleX: 1, duration: ${dur}, ease: 'none' }, 0);
+    ${holdAtEnd ? '' : `tl.to('.out-bg', { opacity: 0.08, duration: 0.50, ease: 'power2.in' }, ${exitStart});`}
+  `;
+
+  return wrapCompositionDocument({
+    compositionId: 'outro-end-card',
+    width,
+    height,
+    durationSec: dur,
+    transparent: false,
+    tokens,
+    css,
+    bodyHtml,
+    scriptJs,
+  });
+}
+
+// Re-export type hint for convenience
+export type { MBSceneBeat };

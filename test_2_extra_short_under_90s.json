@@ -1,0 +1,839 @@
+{
+  "schemaVersion": "2.0",
+  "stories": [
+    {
+      "hookMode": "replace_scene_1",
+      "selectedHookIndex": 0,
+      "audioBed": {
+        "targetLoudnessLufs": -14,
+        "truePeakMaxDbtp": -1.5,
+        "bgmDbUnderVoice": -25.5,
+        "moodArcs": {
+          "hook": "dark_tense_pulse",
+          "setup": "vintage_documentary_strings",
+          "mystery": "investigative_bass_pulse",
+          "twist": "urgent_percussion_riser",
+          "reveal": "somber_piano_resolve",
+          "cta": "calm_editorial_resolve"
+        }
+      },
+      "assetBudgetPolicy": {
+        "targetAvgBeatSec": 3.6,
+        "distinctAssetRatio": 0.65,
+        "maxBrollReuse": 2,
+        "maxCanvasReuse": 3,
+        "minReuseGapRatio": 0.2
+      },
+      "visualStyleAnchor": "35mm Kodachrome-inspired documentary realism, 1970s-to-2010s Rochester corporate labs and glass boardrooms, cool archival slate shadows with warm tungsten desk lamps, crisp photorealistic cinematography",
+      "documentary": {
+        "title": "कोडैक: जिसने डिजिटल कैमरा बनाया, वही उसी से कैसे हार गया",
+        "titleHinglish": "Kodak: Jisne Digital Camera Banaya, Wahi Usse Kaise Haar Gaya",
+        "epic": "empires",
+        "pillar": "corporate_empires",
+        "language": "hi",
+        "yearTag": "1975–2012",
+        "sourceType": "corporate_filing",
+        "sourceRef": "Eastman Kodak Company SEC Form 10-K & Chapter 11 Filing (2012)",
+        "themeId": "archive_slate",
+        "voiceProvider": "edge_neural_madhur",
+        "aspectRatio": "16:9",
+        "targetMinutes": 1,
+        "hookMood": "twist",
+        "summary": "1975 में कोडैक के अपने इंजीनियर स्टीव सैसन ने दुनिया का पहला डिजिटल कैमरा प्रोटोटाइप बनाया था। लेकिन फिल्म रोल से मिलने वाले भारी मुनाफे के डर ने कंपनी को समय पर बदलने से रोका और 2012 में उसे दिवालियापन की अर्जी देनी पड़ी।",
+        "characters": [
+          "corporate_engineer",
+          "boardroom_exec",
+          "archive_history"
+        ],
+        "conceptBreakdownHi": "इनोवेटर्स डिलेमा (Innovator's Dilemma): जब कोई बड़ी कंपनी अपने मौजूदा सबसे कमाऊ उत्पाद के नुकसान के डर से नई तकनीक को आगे बढ़ाने में देर कर देती है, तो प्रतिस्पर्धी उसी तकनीक से उसका बाज़ार छीन लेते हैं।",
+        "conceptBreakdownHinglish": "Innovator's Dilemma: Jab koi badi company apne sabse kamau purane product ke nuksan ke darr se nayi technology ko rok deti hai, tab competitors usi tech se uska market jeet lete hain.",
+        "realFacts": [
+          "1975 में कोडैक इंजीनियर स्टीव सैसन ने 0.01 मेगापिक्सल और लगभग 3.6 किलोग्राम वजन वाला पहला डिजिटल कैमरा प्रोटोटाइप तैयार किया था।",
+          "1990 के दशक तक फिल्म रोल और उसकी प्रोसेसिंग से कोडैक को बेहद उच्च मार्जिन मिलता था।",
+          "डिजिटल कैमरे और स्मार्टफोन तेजी से लोकप्रिय होने के बाद फिल्म की मांग तेज़ी से गिरती गई।",
+          "जनवरी 2012 में ईस्टमैन कोडैक ने अमेरिकी अदालत में चैप्टर 11 दिवालियापन संरक्षण के लिए आवेदन दायर किया।"
+        ],
+        "thumbnailConcept": {
+          "preferredStyleId": "f36_domino_collapse",
+          "visualScene": "A vintage metal film canister resting beside a glowing modern glass camera lens inside a dark slate laboratory desk with dramatic split rim light",
+          "imagePrompt": "Photorealistic 100mm macro cinema photograph of an unmarked vintage metal 35mm film canister resting beside an unmarked brushed aluminum digital camera lens on a dark slate studio desk, cool blue rim light on one side and warm amber tungsten highlight on the other, clean dark negative space on the left for framing, strictly zero text, no words, no letters, no logos.",
+          "headlineHi": "अपनी ही खोज से हार",
+          "headlineHinglish": "Apni Hi Khoj Se Haar",
+          "subHookHi": "1975 से 2012 तक",
+          "subHookHinglish": "1975 Se 2012 Tak",
+          "emotionCue": "twist",
+          "colorScheme": "Cool archival slate shadows, silver lens sheen, warm amber tungsten rim"
+        },
+        "ctaLoopLine": "ऐसी ही सच्ची बिज़नेस केस स्टडी के लिए Finance ki files को सब्सक्राइब करें।",
+        "ctaLoopLineHinglish": "Aisi hi sacchi business case studies ke liye Finance ki files ko subscribe karein.",
+        "hashtags": [
+          "#FinanceKiFiles",
+          "#KodakStory",
+          "#BusinessCaseStudy",
+          "#InnovatorsDilemma",
+          "#CorporateHistory"
+        ],
+        "youtubeTags": [
+          "Kodak fall story Hindi",
+          "Why Kodak failed documentary",
+          "Digital camera invention 1975",
+          "Innovators dilemma business case study",
+          "Finance ki files"
+        ],
+        "seoTitle": "कोडैक: जिसने डिजिटल कैमरा बनाया, वही कैसे हार गया | Finance ki files",
+        "seoTitleHinglish": "Kodak Fall Story: Jisne Digital Camera Banaya | Finance ki files",
+        "seoDescription": "1975 में पहला डिजिटल कैमरा बनाने के बावजूद कोडैक 2012 में दिवालिया कैसे हो गया? जानिए 90 सेकंड से कम में पूरी बिज़नेस कहानी।",
+        "seoDescriptionHinglish": "1975 mein pehla digital camera banane ke bawajood Kodak 2012 mein bankrupt kaise hua? Janiye under 90 seconds mein.",
+        "chapters": [
+          "00:00 1975 की अनोखी खोज",
+          "00:14 फिल्म रोल का सुनहरा मुनाफा",
+          "00:29 बोर्डरूम का सबसे बड़ा डर",
+          "00:44 स्मार्टफोन की आंधी और 2012",
+          "00:58 असली बिज़नेस सबक"
+        ],
+        "compliance": {
+          "financialDisclaimerHi": "अस्वीकरण: यह डॉक्यूमेंट्री केवल शैक्षणिक और ऐतिहासिक जानकारी के लिए है। यह कोई निवेश सलाह नहीं है।",
+          "financialDisclaimerHinglish": "Disclaimer: Yeh documentary sirf educational aur historical jankari ke liye hai. Yeh koi investment advice nahi hai.",
+          "syntheticMediaDisclosure": true,
+          "alteredOrSyntheticLabel": "AI-assisted visuals and narration"
+        }
+      },
+      "hooks": [
+        {
+          "mood": "twist",
+          "label": "अपनी ही खोज बनी वजह",
+          "spokenDevanagari": "जिस कंपनी ने 1975 में दुनिया का पहला डिजिटल कैमरा बनाया, वही डिजिटल तस्वीरों की आंधी में 2012 में दिवालिया हो गई। ये कहानी है कोडैक की।",
+          "spokenHinglish": "Jis company ne 1975 mein duniya ka pehla digital camera banaya, wahi digital tasveeron ki aandhi mein 2012 mein bankrupt ho gayi. Yeh kahani hai Kodak ki.",
+          "onScreenText": "पहला डिजिटल कैमरा… फिर भी दिवालिया?",
+          "onScreenTextHinglish": "Pehla Digital Camera… Phir Bhi Bankrupt?",
+          "highlightWords": [
+            "1975",
+            "2012",
+            "कोडैक"
+          ]
+        },
+        {
+          "mood": "question",
+          "label": "भविष्य हाथ में था, फिर क्यों हारे?",
+          "spokenDevanagari": "अगर आपके पास भविष्य की तकनीक सबसे पहले आ जाए, तो क्या आपकी जीत पक्की है? कोडैक ने साबित किया कि डर हर खोज को हरा सकता है।",
+          "spokenHinglish": "Agar aapke paas bhavishya ki technology sabse pehle aa jaye, toh kya aapki jeet pakki hai? Kodak ne saabit kiya ki darr har khoj ko hara sakta hai.",
+          "onScreenText": "जब डर ने तकनीक को रोका",
+          "onScreenTextHinglish": "Jab Darr Ne Tech Ko Roka",
+          "highlightWords": [
+            "तकनीक",
+            "डर",
+            "कोडैक"
+          ]
+        },
+        {
+          "mood": "strange",
+          "label": "3.6 किलो का पहला कैमरा",
+          "spokenDevanagari": "1975 में एक लैब के अंदर 3.6 किलो का अजीब प्रोटोटाइप बना। उसे बनाने वाली कंपनी ने उसे दुनिया से छुपाने में ही अपनी भलाई समझी।",
+          "spokenHinglish": "1975 mein ek lab ke andar 3.6 kilo ka ajeeb prototype bana. Usse banane wali company ne usse duniya se chhupane mein hi apni bhalai samjhi.",
+          "onScreenText": "3.6 किलो की अनसुनी खोज",
+          "onScreenTextHinglish": "3.6 Kilo Ki Ansuni Khoj",
+          "highlightWords": [
+            "1975",
+            "3.6",
+            "प्रोटोटाइप"
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "actId": "ACT_1_HOOK",
+          "beatIntent": "SHOCK",
+          "label": "1975 की अनोखी खोज",
+          "role": "hook",
+          "cropPreset": "full",
+          "narrationDevanagari": "जिस कंपनी ने 1975 में दुनिया का पहला डिजिटल कैमरा बनाया, वही डिजिटल तस्वीरों की आंधी में 2012 में दिवालिया हो गई। ये कहानी है कोडैक की।",
+          "narrationHinglish": "Jis company ne 1975 mein duniya ka pehla digital camera banaya, wahi digital tasveeron ki aandhi mein 2012 mein bankrupt ho gayi. Yeh kahani hai Kodak ki.",
+          "onScreenCaption": "पहला डिजिटल कैमरा… फिर भी दिवालिया?",
+          "onScreenCaptionHinglish": "Pehla Digital Camera… Phir Bhi Bankrupt?",
+          "captionHighlightWords": [
+            "1975",
+            "2012",
+            "कोडैक"
+          ],
+          "characters": [
+            "corporate_engineer"
+          ],
+          "imagePrompt": "Moody 1975 research laboratory wide shot with an unmarked boxy metal prototype electronic camera sitting beside oscilloscope wires and cassette tape under cool fluorescent overheads and warm tungsten desk lamp, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Macro cinematic close-up of coiled dark 35mm photographic film strip reflecting cool slate blue light on a brushed steel workbench, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "kodak_1975_lab",
+              "imagePrompt": "Moody 1975 research laboratory wide shot with an unmarked boxy metal prototype electronic camera sitting beside oscilloscope wires and cassette tape under cool fluorescent overheads and warm tungsten desk lamp, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "film_strip_macro",
+              "imagePrompt": "Macro cinematic close-up of coiled dark 35mm photographic film strip reflecting cool slate blue light on a brushed steel workbench, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "dark_tense_pulse",
+            "sfxTriggers": [
+              {
+                "type": "bass_drop",
+                "offsetSec": 0,
+                "gainDb": -11
+              }
+            ],
+            "emphasisWords": [
+              "1975",
+              "2012",
+              "कोडैक"
+            ]
+          },
+          "overlays": {
+            "lowerThirds": {
+              "title": "1975–2012: कोडैक का सफर",
+              "subtitle": "डिजिटल कैमरे का जनक",
+              "sourceTag": "SEC 10-K & Ch. 11",
+              "startSec": 0.8,
+              "durationSec": 4.2
+            }
+          },
+          "durationSec": 11
+        },
+        {
+          "actId": "ACT_2_SETUP",
+          "beatIntent": "EXPLAIN",
+          "label": "फिल्म रोल का सुनहरा मुनाफा",
+          "role": "setup",
+          "cropPreset": "closeup_center",
+          "narrationDevanagari": "1975 में इंजीनियर स्टीव सैसन ने 0.01 मेगापिक्सल और 3.6 किलो का प्रोटोटाइप दिखाया। तब कंपनी का असली सोना फिल्म रोल, कागज़ और केमिकल की लगातार बिक्री थी।",
+          "narrationHinglish": "1975 mein engineer Steve Sasson ne 0.01 megapixel aur 3.6 kilo ka prototype dikhaya. Tab company ka asli sona film roll, kagaz aur chemical ki lagataar bikri thi.",
+          "onScreenCaption": "0.01 मेगापिक्सल का पहला प्रोटोटाइप",
+          "onScreenCaptionHinglish": "0.01 Megapixel Ka Pehla Prototype",
+          "captionHighlightWords": [
+            "0.01",
+            "3.6",
+            "फिल्म"
+          ],
+          "characters": [
+            "corporate_engineer",
+            "archive_history"
+          ],
+          "imagePrompt": "Atmospheric industrial photo-processing darkroom glowing with muted amber safelights, stainless trays, and hanging unmarked photo strips in shallow depth of field, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Wide view of orderly rows of unmarked yellow-and-black cylindrical film canisters on a factory conveyor line under crisp editorial overhead lighting, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "darkroom_amber",
+              "imagePrompt": "Atmospheric industrial photo-processing darkroom glowing with muted amber safelights, stainless trays, and hanging unmarked photo strips in shallow depth of field, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "data_card",
+              "targetDurationSec": 6.0,
+              "reuseGroupId": "card_kodak_proto",
+              "reusePolicy": "cap_2_with_delta",
+              "onScreenDelta": "1975 प्रोटोटाइप: 0.01 MP · 3.6 किग्रा वजन"
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "vintage_documentary_strings",
+            "sfxTriggers": [
+              {
+                "type": "whoosh",
+                "offsetSec": 0.4,
+                "gainDb": -15
+              }
+            ],
+            "emphasisWords": [
+              "स्टीव सैसन",
+              "0.01",
+              "फिल्म रोल"
+            ]
+          },
+          "durationSec": 12
+        },
+        {
+          "actId": "ACT_3_CONFLICT",
+          "beatIntent": "TENSION",
+          "label": "बोर्डरूम का सबसे बड़ा डर",
+          "role": "twist",
+          "hookShift": true,
+          "cropPreset": "pan_frame_left",
+          "narrationDevanagari": "मैनेजमेंट को डर था कि बिना फिल्म वाला कैमरा उनके सबसे कमाऊ कारोबार को खत्म कर देगा। इसलिए नई तकनीक को तेज़ी से मुख्य उत्पाद बनाने में देरी हुई।",
+          "narrationHinglish": "Management ko darr tha ki bina film wala camera unke sabse kamau karobar ko khatam kar dega. Isliye nayi tech ko tezi se main product banane mein deri hui.",
+          "onScreenCaption": "मुनाफे के डर ने फैसला रोका",
+          "onScreenCaptionHinglish": "Munafe Ke Darr Ne Faisla Roka",
+          "captionHighlightWords": [
+            "डर",
+            "कारोबार",
+            "देरी"
+          ],
+          "characters": [
+            "boardroom_exec"
+          ],
+          "imagePrompt": "Wide cinematic 1990s corporate boardroom viewed through smoked glass wall, dark walnut conference table bathed in overcast rain window light and shadowed executive silhouettes debating in tense silence, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Tight over-the-shoulder shot of unmarked executive hands hesitating between a vintage film roll and a sleek silver electronic shutter module on a dark conference desk, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.5,
+              "reusePolicy": "once",
+              "subjectTag": "kodak_boardroom",
+              "imagePrompt": "Wide cinematic 1990s corporate boardroom viewed through smoked glass wall, dark walnut conference table bathed in overcast rain window light and shadowed executive silhouettes debating in tense silence, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "shutter_vs_film",
+              "imagePrompt": "Tight over-the-shoulder shot of unmarked executive hands hesitating between a vintage film roll and a sleek silver electronic shutter module on a dark conference desk, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "investigative_bass_pulse",
+            "sfxTriggers": [
+              {
+                "type": "clock_tick",
+                "offsetSec": 1.0,
+                "gainDb": -16
+              }
+            ],
+            "emphasisWords": [
+              "डर",
+              "मुख्य उत्पाद",
+              "देरी"
+            ]
+          },
+          "durationSec": 12
+        },
+        {
+          "actId": "ACT_4_FALL",
+          "beatIntent": "REVEAL",
+          "label": "स्मार्टफोन की आंधी और 2012",
+          "role": "reveal",
+          "cropPreset": "detail_zoom",
+          "narrationDevanagari": "कुछ ही सालों में दूसरे ब्रांड डिजिटल कैमरे और फिर स्मार्टफोन लेकर बाज़ार में छा गए। फिल्म की मांग टूट गई और जनवरी 2012 में कोडैक चैप्टर 11 में चला गया।",
+          "narrationHinglish": "Kuch hi saalon mein doosre brands digital camera aur phir smartphone lekar bazaar mein chha gaye. Film ki maang toot gayi aur January 2012 mein Kodak Chapter 11 mein chala gaya.",
+          "onScreenCaption": "जनवरी 2012: चैप्टर 11 दिवालियापन",
+          "onScreenCaptionHinglish": "January 2012: Chapter 11 Bankruptcy",
+          "captionHighlightWords": [
+            "स्मार्टफोन",
+            "2012",
+            "चैप्टर 11"
+          ],
+          "characters": [
+            "boardroom_exec",
+            "archive_history"
+          ],
+          "imagePrompt": "Wide melancholy dusk exterior of a vast quiet twentieth-century brick manufacturing complex with long empty parking lot and rain-slicked pavement under muted slate sky, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Empty dark office desk near tall glass window at night with an unmarked dusty film camera beside a softly glowing glass slab reflecting city lights, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.5,
+              "reusePolicy": "once",
+              "subjectTag": "empty_factory_dusk",
+              "imagePrompt": "Wide melancholy dusk exterior of a vast quiet twentieth-century brick manufacturing complex with long empty parking lot and rain-slicked pavement under muted slate sky, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.5,
+              "reusePolicy": "once",
+              "subjectTag": "dusty_camera_night",
+              "imagePrompt": "Empty dark office desk near tall glass window at night with an unmarked dusty film camera beside a softly glowing glass slab reflecting city lights, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "urgent_percussion_riser",
+            "sfxTriggers": [
+              {
+                "type": "bass_drop",
+                "offsetSec": 0.2,
+                "gainDb": -11
+              }
+            ],
+            "emphasisWords": [
+              "स्मार्टफोन",
+              "2012",
+              "चैप्टर 11"
+            ]
+          },
+          "durationSec": 13
+        },
+        {
+          "actId": "ACT_5_CTA",
+          "beatIntent": "RESOLVE",
+          "label": "असली बिज़नेस सबक",
+          "role": "cta",
+          "cropPreset": "closeup_top",
+          "narrationDevanagari": "सबसे बड़ा सबक साफ है: समय से पहले खुद को न बदलना, कई बार सबसे बड़ी गलती बन जाता है। ऐसी ही केस स्टडी के लिए Finance ki files सब्सक्राइब करें।",
+          "narrationHinglish": "Sabse bada sabak saaf hai: samay se pehle khud ko na badalna, kai baar sabse badi galti ban jata hai. Aisi hi case study ke liye Finance ki files subscribe karein.",
+          "onScreenCaption": "खुद को समय से पहले बदलें",
+          "onScreenCaptionHinglish": "Khud Ko Samay Se Pehle Badlein",
+          "captionHighlightWords": [
+            "सबक",
+            "बदलना",
+            "गलती"
+          ],
+          "characters": [
+            "archive_history"
+          ],
+          "imagePrompt": "Calm editorial sunrise view across a minimalist glass studio desk with an unmarked vintage lens beside clean archival notebooks in golden morning rim light, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "editorial_sunrise_lens",
+              "imagePrompt": "Calm editorial sunrise view across a minimalist glass studio desk with an unmarked vintage lens beside clean archival notebooks in golden morning rim light, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "data_card",
+              "targetDurationSec": 5.5,
+              "reuseGroupId": "card_kodak_lesson",
+              "reusePolicy": "cap_2_with_delta",
+              "onScreenDelta": "मुख्य सबक: समय से पहले खुद को बदलें"
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "calm_editorial_resolve",
+            "sfxTriggers": [],
+            "emphasisWords": [
+              "सबक",
+              "बदलना"
+            ]
+          },
+          "durationSec": 11
+        }
+      ]
+    },
+    {
+      "hookMode": "replace_scene_1",
+      "selectedHookIndex": 0,
+      "audioBed": {
+        "targetLoudnessLufs": -14,
+        "truePeakMaxDbtp": -1.5,
+        "bgmDbUnderVoice": -25.5,
+        "moodArcs": {
+          "hook": "modern_momentum_pulse",
+          "setup": "warm_indian_documentary",
+          "mystery": "investigative_bass_pulse",
+          "twist": "urgent_percussion_riser",
+          "reveal": "uplifting_editorial_strings",
+          "cta": "calm_editorial_resolve"
+        }
+      },
+      "assetBudgetPolicy": {
+        "targetAvgBeatSec": 3.6,
+        "distinctAssetRatio": 0.65,
+        "maxBrollReuse": 2,
+        "maxCanvasReuse": 3,
+        "minReuseGapRatio": 0.2
+      },
+      "visualStyleAnchor": "Contemporary Indian documentary cinema, golden dusk street stalls transitioning to crisp emerald-and-obsidian fintech control rooms, natural skin tones, shallow depth of field, photorealistic editorial photography",
+      "documentary": {
+        "title": "UPI: एक छोटे से QR कोड ने भारत के पेमेंट सिस्टम को कैसे बदला",
+        "titleHinglish": "UPI: Ek Chhote Se QR Code Ne Bharat Ke Payment System Ko Kaise Badla",
+        "epic": "india",
+        "pillar": "startups_entrepreneurs",
+        "language": "hi",
+        "yearTag": "2016–2024",
+        "sourceType": "central_bank_record",
+        "sourceRef": "NPCI Official UPI Product Statistics & RBI Annual Report (FY 2023-24)",
+        "themeId": "reserve_emerald",
+        "voiceProvider": "edge_neural_madhur",
+        "aspectRatio": "16:9",
+        "targetMinutes": 1,
+        "hookMood": "question",
+        "summary": "अप्रैल 2016 में लॉन्च हुए UPI ने बैंकों के बीच सीधा, तुरंत और लगभग मुफ्त डिजिटल भुगतान संभव बनाया। महज़ आठ साल में यह सालाना 100 अरब से अधिक लेनदेन पार कर रोज़मर्रा के बाज़ार की रीढ़ बन गया।",
+        "characters": [
+          "chai_vendor",
+          "everyday_consumer",
+          "indian_market"
+        ],
+        "conceptBreakdownHi": "ओपन इंटरऑपरेबल पेमेंट रेल (Open Interoperable Rail): ऐसा साझा डिजिटल सिस्टम जहाँ अलग-अलग बैंक और ऐप एक ही मानक पर तुरंत पैसा भेज व प्राप्त कर सकते हैं।",
+        "conceptBreakdownHinglish": "Open Interoperable Rail: Aisa shared digital system jahan alag-alag banks aur apps ek hi standard par turant paisa bhej aur receive kar sakte hain.",
+        "realFacts": [
+          "नेशनल पेमेंट्स कॉर्पोरेशन ऑफ इंडिया (NPCI) ने अप्रैल 2016 में UPI लॉन्च किया था।",
+          "UPI ने अलग-अलग बैंक खातों को एक ही मोबाइल ऐप से जोड़कर 24×7 तुरंत ट्रांसफर आसान बनाया।",
+          "2023 में UPI ने एक कैलेंडर वर्ष में 100 अरब लेनदेन का ऐतिहासिक आंकड़ा पार किया।",
+          "वित्त वर्ष 2023-24 में NPCI के अनुसार कुल लेनदेन 130 अरब के पार पहुंच गए।"
+        ],
+        "thumbnailConcept": {
+          "preferredStyleId": "h48_trend_curve_glow",
+          "visualScene": "Warm golden dusk Indian street tea stall counter with hands hovering over a clean unmarked smartphone and subtle emerald glow curve rising against deep dusk street bokeh",
+          "imagePrompt": "Photorealistic warm dusk documentary photograph of an Indian street tea vendor pouring masala chai beside a small wooden counter with an unmarked dark smartphone resting flat facing upward, soft golden streetlamp glow and emerald bokeh reflections in deep background shadows, clean dark left space for framing, strictly zero text, no words, no letters, no logos.",
+          "headlineHi": "QR कोड का जादू",
+          "headlineHinglish": "QR Code Ka Jaadu",
+          "subHookHi": "2016 से 100 अरब+",
+          "subHookHinglish": "2016 Se 100 Arab+",
+          "emotionCue": "question",
+          "colorScheme": "Reserve emerald highlights, warm golden streetlamp amber, deep obsidian dusk shadows"
+        },
+        "ctaLoopLine": "भारत की ऐसी ही असली आर्थिक कहानियों के लिए Finance ki files को सब्सक्राइब करें।",
+        "ctaLoopLineHinglish": "Bharat ki aisi hi asli economic kahaniyon ke liye Finance ki files ko subscribe karein.",
+        "hashtags": [
+          "#FinanceKiFiles",
+          "#UPI",
+          "#DigitalIndia",
+          "#NPCI",
+          "#IndianEconomy"
+        ],
+        "youtubeTags": [
+          "UPI revolution story Hindi",
+          "NPCI 2016 UPI documentary",
+          "How UPI changed India",
+          "Digital payments India short story",
+          "Finance ki files"
+        ],
+        "seoTitle": "UPI: एक छोटे से QR कोड ने भारत के पेमेंट को कैसे बदला | Finance ki files",
+        "seoTitleHinglish": "UPI Revolution Story Under 90 Seconds | Finance ki files",
+        "seoDescription": "अप्रैल 2016 से 100 अरब+ सालाना लेनदेन तक — जानिए 90 सेकंड से कम में UPI ने भारत के बाज़ार और छोटे दुकानदारों को कैसे बदला।",
+        "seoDescriptionHinglish": "April 2016 se 100 billion+ yearly transactions tak — janiye under 90 seconds mein UPI ne Bharat ko kaise badla.",
+        "chapters": [
+          "00:00 चाय की टपरी से शुरुआत",
+          "00:14 अप्रैल 2016: UPI का लॉन्च",
+          "00:28 बैंक और ऐप की दीवार टूटी",
+          "00:42 100 अरब से पार लेनदेन",
+          "00:56 सबसे बड़ा सबक"
+        ],
+        "compliance": {
+          "financialDisclaimerHi": "अस्वीकरण: यह डॉक्यूमेंट्री केवल शैक्षणिक और ऐतिहासिक जानकारी के लिए है। यह कोई निवेश सलाह नहीं है।",
+          "financialDisclaimerHinglish": "Disclaimer: Yeh documentary sirf educational aur historical jankari ke liye hai. Yeh koi investment advice nahi hai.",
+          "syntheticMediaDisclosure": true,
+          "alteredOrSyntheticLabel": "AI-assisted visuals and narration"
+        }
+      },
+      "hooks": [
+        {
+          "mood": "question",
+          "label": "एक छोटा QR कैसे जीता?",
+          "spokenDevanagari": "क्या आपने कभी सोचा है कि महज़ आठ साल में एक छोटे से डिजिटल पेमेंट सिस्टम ने चाय की टपरी से लेकर बड़े मॉल तक नकद की ज़रूरत कैसे घटा दी?",
+          "spokenHinglish": "Kya aapne kabhi socha hai ki mehez aath saal mein ek chhote se digital payment system ne chai ki tapri se lekar bade mall tak cash ki zaroorat kaise ghata di?",
+          "onScreenText": "8 साल में नकद की जगह डिजिटल?",
+          "onScreenTextHinglish": "8 Saal Mein Cash Ki Jagah Digital?",
+          "highlightWords": [
+            "आठ साल",
+            "डिजिटल",
+            "चाय"
+          ]
+        },
+        {
+          "mood": "twist",
+          "label": "100 अरब लेनदेन का रिकॉर्ड",
+          "spokenDevanagari": "2016 में जब UPI शुरू हुआ था, बहुत कम लोगों ने सोचा था कि यह एक ही साल में 100 अरब से ज़्यादा लेनदेन का आंकड़ा पार कर जाएगा।",
+          "spokenHinglish": "2016 mein jab UPI shuru hua tha, bahut kam logon ne socha tha ki yeh ek hi saal mein 100 arab se zyada transactions ka aankda paar kar jayega.",
+          "onScreenText": "2016 से 100 अरब+ लेनदेन",
+          "onScreenTextHinglish": "2016 Se 100 Arab+ Transactions",
+          "highlightWords": [
+            "2016",
+            "UPI",
+            "100 अरब"
+          ]
+        },
+        {
+          "mood": "connection",
+          "label": "भारत के हर नागरिक की कहानी",
+          "spokenDevanagari": "आज सुबह आपने जो भी छोटी खरीदारी की, शायद उसके पीछे वही तकनीक काम कर रही थी जिसने भारत के आम बाज़ार को नई रफ्तार दी।",
+          "spokenHinglish": "Aaj subah aapne jo bhi chhoti khareedari ki, shayad uske peeche wahi tech kaam kar rahi thi jisne Bharat ke aam bazaar ko nayi raftaar di.",
+          "onScreenText": "आम बाज़ार की डिजिटल रफ्तार",
+          "onScreenTextHinglish": "Aam Bazaar Ki Digital Raftaar",
+          "highlightWords": [
+            "भारत",
+            "बाज़ार",
+            "रफ्तार"
+          ]
+        }
+      ],
+      "scenes": [
+        {
+          "actId": "ACT_1_HOOK",
+          "beatIntent": "HOOK_QUESTION",
+          "label": "चाय की टपरी से शुरुआत",
+          "role": "hook",
+          "cropPreset": "full",
+          "narrationDevanagari": "क्या आपने कभी सोचा है कि महज़ आठ साल में एक छोटे से डिजिटल पेमेंट सिस्टम ने चाय की टपरी से लेकर बड़े मॉल तक नकद की ज़रूरत कैसे घटा दी?",
+          "narrationHinglish": "Kya aapne kabhi socha hai ki mehez aath saal mein ek chhote se digital payment system ne chai ki tapri se lekar bade mall tak cash ki zaroorat kaise ghata di?",
+          "onScreenCaption": "8 साल में नकद की जगह डिजिटल?",
+          "onScreenCaptionHinglish": "8 Saal Mein Cash Ki Jagah Digital?",
+          "captionHighlightWords": [
+            "आठ साल",
+            "डिजिटल",
+            "नकद"
+          ],
+          "characters": [
+            "chai_vendor",
+            "everyday_consumer"
+          ],
+          "imagePrompt": "Warm golden hour documentary shot at a bustling Indian neighborhood tea stall, vendor handing a clay cup across worn wooden counter while customer lifts a blank dark smartphone in natural dusk ambient glow, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Tight close-up of small Indian retail counter during warm evening rush with hands passing paper bills away and choosing a minimalist blank smartphone instead, shallow depth of field, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "chai_stall_dusk",
+              "imagePrompt": "Warm golden hour documentary shot at a bustling Indian neighborhood tea stall, vendor handing a clay cup across worn wooden counter while customer lifts a blank dark smartphone in natural dusk ambient glow, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "retail_evening_counter",
+              "imagePrompt": "Tight close-up of small Indian retail counter during warm evening rush with hands passing paper bills away and choosing a minimalist blank smartphone instead, shallow depth of field, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "modern_momentum_pulse",
+            "sfxTriggers": [
+              {
+                "type": "whoosh",
+                "offsetSec": 0.2,
+                "gainDb": -14
+              }
+            ],
+            "emphasisWords": [
+              "आठ साल",
+              "डिजिटल",
+              "नकद"
+            ]
+          },
+          "overlays": {
+            "lowerThirds": {
+              "title": "UPI क्रांति: 2016–2024",
+              "subtitle": "NPCI द्वारा निर्मित साझा सिस्टम",
+              "sourceTag": "NPCI & RBI Data",
+              "startSec": 0.8,
+              "durationSec": 4.2
+            }
+          },
+          "durationSec": 11.5
+        },
+        {
+          "actId": "ACT_2_SETUP",
+          "beatIntent": "EXPLAIN",
+          "label": "अप्रैल 2016: UPI का लॉन्च",
+          "role": "setup",
+          "cropPreset": "closeup_center",
+          "narrationDevanagari": "अप्रैल 2016 में NPCI ने UPI लॉन्च किया। इससे पहले पैसे भेजने के लिए IFSC कोड, खाता नंबर और इंतज़ार करना पड़ता था।",
+          "narrationHinglish": "April 2016 mein NPCI ne UPI launch kiya. Isse pehle paisa bhejne ke liye IFSC code, account number aur intezaar karna padta tha.",
+          "onScreenCaption": "अप्रैल 2016: NPCI का बड़ा कदम",
+          "onScreenCaptionHinglish": "April 2016: NPCI Ka Bada Kadam",
+          "captionHighlightWords": [
+            "2016",
+            "NPCI",
+            "UPI"
+          ],
+          "characters": [
+            "indian_market"
+          ],
+          "imagePrompt": "Wide editorial photograph of a modern glass Mumbai financial district avenue at twilight with warm interior office lights illuminating rows of calm engineering desks, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Macro shot of a calm desk with an old paper passbook and wooden pen beside a sleek blank dark glass smartphone in directional emerald-and-amber lighting, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "mumbai_fintech_dusk",
+              "imagePrompt": "Wide editorial photograph of a modern glass Mumbai financial district avenue at twilight with warm interior office lights illuminating rows of calm engineering desks, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "data_card",
+              "targetDurationSec": 5.5,
+              "reuseGroupId": "card_upi_launch",
+              "reusePolicy": "cap_2_with_delta",
+              "onScreenDelta": "अप्रैल 2016: UPI लॉन्च (NPCI)"
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "warm_indian_documentary",
+            "sfxTriggers": [],
+            "emphasisWords": [
+              "अप्रैल 2016",
+              "NPCI",
+              "UPI"
+            ]
+          },
+          "durationSec": 11.5
+        },
+        {
+          "actId": "ACT_3_TURN",
+          "beatIntent": "TENSION",
+          "label": "बैंक और ऐप की दीवार टूटी",
+          "role": "twist",
+          "hookShift": true,
+          "cropPreset": "pan_frame_right",
+          "narrationDevanagari": "असली ताकत इसका खुलापन था। अलग-अलग बैंक और निजी ऐप एक ही मानक पर जुड़ सके, इसलिए छोटे दुकानदार को महंगी मशीन खरीदने की ज़रूरत नहीं पड़ी।",
+          "narrationHinglish": "Asli taaqat iska khulapan tha. Alag-alag bank aur private apps ek hi standard par jud sake, isliye chhote dukandaar ko mehangi machine khareedne ki zaroorat nahi padi.",
+          "onScreenCaption": "एक मानक, सभी बैंक साथ",
+          "onScreenCaptionHinglish": "Ek Standard, Sabhi Banks Saath",
+          "captionHighlightWords": [
+            "खुलापन",
+            "मानक",
+            "दुकानदार"
+          ],
+          "characters": [
+            "chai_vendor",
+            "everyday_consumer"
+          ],
+          "imagePrompt": "Atmospheric wide shot of a lively evening Indian neighborhood market street lined with warm glowing vegetable carts, grocery shops, and people moving smoothly under golden fairy bulbs, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Overhead editorial flat-lay of a small wooden shop counter showing an unmarked dark phone beside folded cloth and fresh produce crates in clean warm light, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "evening_market_india",
+              "imagePrompt": "Atmospheric wide shot of a lively evening Indian neighborhood market street lined with warm glowing vegetable carts, grocery shops, and people moving smoothly under golden fairy bulbs, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "small_shop_counter",
+              "imagePrompt": "Overhead editorial flat-lay of a small wooden shop counter showing an unmarked dark phone beside folded cloth and fresh produce crates in clean warm light, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "investigative_bass_pulse",
+            "sfxTriggers": [
+              {
+                "type": "whoosh",
+                "offsetSec": 0.3,
+                "gainDb": -15
+              }
+            ],
+            "emphasisWords": [
+              "खुलापन",
+              "बैंक",
+              "दुकानदार"
+            ]
+          },
+          "durationSec": 12
+        },
+        {
+          "actId": "ACT_4_SCALE",
+          "beatIntent": "REVEAL",
+          "label": "100 अरब से पार लेनदेन",
+          "role": "reveal",
+          "cropPreset": "detail_zoom",
+          "narrationDevanagari": "नतीजा ऐतिहासिक रहा। 2023 में UPI ने 100 अरब सालाना लेनदेन पार किए, और वित्त वर्ष 2023-24 में यह आंकड़ा 130 अरब के भी पार निकल गया।",
+          "narrationHinglish": "Nateeja aitihasik raha. 2023 mein UPI ne 100 arab saalana transactions paar kiye, aur FY 2023-24 mein yeh aankda 130 arab ke bhi paar nikal gaya.",
+          "onScreenCaption": "FY 2023-24: 130 अरब+ लेनदेन",
+          "onScreenCaptionHinglish": "FY 2023-24: 130 Arab+ Transactions",
+          "captionHighlightWords": [
+            "100 अरब",
+            "130 अरब",
+            "2023-24"
+          ],
+          "characters": [
+            "indian_market"
+          ],
+          "imagePrompt": "Wide sweeping twilight aerial view of an illuminated modern Indian metro skyline connected by glowing golden highway arteries under deep emerald-slate night sky, strictly zero text, no words, no letters, no logos.",
+          "secondaryImagePrompt": "Clean architectural interior of a sleek dark data center corridor with soft emerald status light ribbons disappearing into crisp perspective, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "india_metro_twilight",
+              "imagePrompt": "Wide sweeping twilight aerial view of an illuminated modern Indian metro skyline connected by glowing golden highway arteries under deep emerald-slate night sky, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "broll_ai",
+              "targetDurationSec": 6.0,
+              "reusePolicy": "once",
+              "subjectTag": "emerald_data_corridor",
+              "imagePrompt": "Clean architectural interior of a sleek dark data center corridor with soft emerald status light ribbons disappearing into crisp perspective, strictly zero text, no words, no letters, no logos."
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "uplifting_editorial_strings",
+            "sfxTriggers": [
+              {
+                "type": "bass_drop",
+                "offsetSec": 0.2,
+                "gainDb": -12
+              }
+            ],
+            "emphasisWords": [
+              "100 अरब",
+              "130 अरब",
+              "ऐतिहासिक"
+            ]
+          },
+          "durationSec": 12
+        },
+        {
+          "actId": "ACT_5_CTA",
+          "beatIntent": "RESOLVE",
+          "label": "सबसे बड़ा सबक",
+          "role": "cta",
+          "cropPreset": "closeup_top",
+          "narrationDevanagari": "यह साबित करता है कि जब तकनीक सरल और सस्ती हो, तो पूरा देश उसे अपनाता है। ऐसी ही कहानियों के लिए Finance ki files सब्सक्राइब करें।",
+          "narrationHinglish": "Yeh saabit karta hai ki jab tech saral aur sasti ho, toh poora desh usse apnata hai. Aisi hi kahaniyon ke liye Finance ki files subscribe karein.",
+          "onScreenCaption": "सरल तकनीक, पूरे देश की ताकत",
+          "onScreenCaptionHinglish": "Saral Tech, Poore Desh Ki Taaqat",
+          "captionHighlightWords": [
+            "सरल",
+            "सस्ती",
+            "देश"
+          ],
+          "characters": [
+            "everyday_consumer"
+          ],
+          "imagePrompt": "Warm golden morning portrait silhouette of a smiling small shopkeeper unlocking wooden shutters onto a sunlit Indian lane filled with hopeful warm light, strictly zero text, no words, no letters, no logos.",
+          "shots": [
+            {
+              "slot": "A",
+              "assetType": "broll_ai",
+              "targetDurationSec": 5.5,
+              "reusePolicy": "once",
+              "subjectTag": "shopkeeper_morning_light",
+              "imagePrompt": "Warm golden morning portrait silhouette of a smiling small shopkeeper unlocking wooden shutters onto a sunlit Indian lane filled with hopeful warm light, strictly zero text, no words, no letters, no logos."
+            },
+            {
+              "slot": "B",
+              "assetType": "data_card",
+              "targetDurationSec": 5.5,
+              "reuseGroupId": "card_upi_lesson",
+              "reusePolicy": "cap_2_with_delta",
+              "onScreenDelta": "मुख्य सबक: सरल और सस्ती तकनीक जीतती है"
+            }
+          ],
+          "audioCues": {
+            "bgmMood": "calm_editorial_resolve",
+            "sfxTriggers": [],
+            "emphasisWords": [
+              "सरल",
+              "सस्ती"
+            ]
+          },
+          "durationSec": 11
+        }
+      ]
+    }
+  ]
+}
